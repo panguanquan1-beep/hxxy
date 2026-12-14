@@ -101,6 +101,9 @@ function findRel(rel) {
 
 const termsId = findRel('pages/w099-tiaokuan.html');
 const bagId = findRel('pages/w011-wupin.html');
+const auctionId = findRel('pages/w033-zahuo.html');
+const marketId = findRel('pages/w034-zonghe.html');
+const auctionMineId = findRel('pages/w036-shop-我拍卖的物品.html');
 const equipId = findRel('pages/w010-zhuangbei.html');
 const statusId = findRel('status.html');
 const questId = findRel('pages/w030-q-【查看已接任务】.html');
@@ -419,6 +422,19 @@ function routePlayer(session, hit) {
     if (player.quests.indexOf(text) < 0) player.quests.push(text);
     return opened;
   }
+  if (text === '污水源') {
+    const items = player.items || (player.items = {});
+    const have = items['〖妖气石〗'] || 0;
+    const got = items['妖气的结晶'] || 0;
+    const well = relPage('quest-pages/q580-污水源_污水源.html');
+    if (have >= 1 && got < 4 && well) {
+      items['〖妖气石〗'] = have - 1;
+      if (items['〖妖气石〗'] <= 0) delete items['〖妖气石〗'];
+      items['妖气的结晶'] = got + 1;
+      return well;
+    }
+    return hit.pageId;
+  }
   const npc = npcPage(player, text, hit);
   if (npc) return npc;
   const via = world.actorVia(player.loc, text);
@@ -429,6 +445,12 @@ function routePlayer(session, hit) {
     if (text === '拜师' && rel.indexOf('q088-门派') >= 0 && hit.index === 1) {
       return relPage('quest-pages/q089-拜师_拜师将军府.html');
     }
+    if (text === '【宠物装备强化处】') return 'pet-forge';
+    if (game.exchange(player, text)) return hit.pageId;
+    if ((text === '杂货拍卖行' || text === '拍卖市场' || text === '返回拍卖行' || text === '拍卖行') && auctionId) return auctionId;
+    if ((text === '返回综合超市' || text === '综合超市') && marketId) return marketId;
+    if (text === '我拍卖的物品' && auctionMineId) return auctionMineId;
+    if (text === '返回物品列表') return bagId;
     if (text === '铁算盘' || text === '相记银庄' || text.indexOf('返回铁算盘') === 0) {
       return relPage('quest-pages/q893-银庄铁算盘_铁算盘_开户存钱_.html');
     }
@@ -444,8 +466,8 @@ function routePlayer(session, hit) {
     const mobHit = mobPage.get(text) || mobPage.get(bare);
     if (mobHit && pages[mobHit] && mobHit !== hit.pageId) return mobHit;
   }
-  if ((text === '杂货拍卖行' || text === '拍卖市场' || text === '返回拍卖行') && world.shopId() && hit.index >= 0 && !edges[hit.pageId + ':' + hit.index]) {
-    return world.shopId();
+  if ((text === '杂货拍卖行' || text === '拍卖市场' || text === '返回拍卖行') && auctionId && hit.index >= 0 && !edges[hit.pageId + ':' + hit.index]) {
+    return auctionId;
   }
   if (text === '继续' && player.step === 'worry') {
     player.step = 'crab';
@@ -650,6 +672,7 @@ for (const groupName of ['支线', '每日', '赏金', '副本', '关键']) {
 publishPage('cast-slash', wrapBody('你使用了挥砍<br>\n造成20~25点额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
 publishPage('cast-snake', wrapBody('你使用了灵蛇<br>\n攻击一个敌人，基础伤害300点，附加造成自身物理攻击上限0.35倍的额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
 publishPage('cast-grass', wrapBody('你使用了拔草<br>\n攻击多个目标，基础伤害200点，附加造成自身物理攻击上限0.2倍的额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
+publishPage('pet-forge', wrapBody('这里可以对宠物装备部位进行强化！<br>\n<a href="gCmd.do?cmd=hold">【宠物武器强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物衣服强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物头盔强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物鞋子强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物佩戴强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物首饰强化】</a><br>\n============<br>\n务必将宠物放出后再强化！<br>\n否则可能会只扣材料，不加属性！<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>\n<a href="gCmd.do?cmd=hold">返回场景</a><br>'));
 
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';

@@ -563,6 +563,22 @@ function applyRewardText(player, text) {
   syncQuest(player, text);
 }
 
+function exchange(player, text) {
+  const m = String(text || '').match(/^兑换(.+?)\((.+)x(\d+)\)$/);
+  if (!m || !player) return false;
+  const reward = m[1];
+  const mat = m[2];
+  const n = Number(m[3]);
+  if (!player.items) player.items = {};
+  const have = player.items[mat] || 0;
+  if (have >= n) {
+    player.items[mat] = have - n;
+    if (player.items[mat] <= 0) delete player.items[mat];
+    player.items[reward] = (player.items[reward] || 0) + 1;
+  }
+  return true;
+}
+
 function absorbCombat(player, pageId, html) {
   if (!player) return;
   const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
@@ -571,6 +587,7 @@ function absorbCombat(player, pageId, html) {
     applyRewardText(player, text);
     return;
   }
+  if (/失去〖妖气石〗x1/.test(text) && /得到妖气的结晶x1/.test(text)) return;
   if (/你赢了/.test(text)) {
     if (!player.fighting) return;
     const foe = text.match(/揍向了【?([\u4e00-\u9fff]{1,12})】?/)
@@ -585,7 +602,8 @@ function absorbCombat(player, pageId, html) {
   const head = text.slice(0, 280);
   const combat = /一拳揍向/.test(head) || /^\s*生命-\d+/.test(text.trim());
   const reward = /得到[^。]{0,30}x\d+/.test(text) || /经验\+\d+/.test(text)
-    || /银两\+\d+/.test(text) || /升级了，你目前为\d+级/.test(text) || /升到\d+级/.test(text);
+    || /银两\+\d+/.test(text) || /升级了，你目前为\d+级/.test(text) || /升到\d+级/.test(text)
+    || /失去[^。]{1,24}x\d+/.test(text);
   const story = /村长派人来找你好几次|我就教你一些基本功|你干得不错|到漁舍跟强壮的渔夫|到渔舍跟强壮的渔夫|除掉一些洞穴蟹精|做得好，这么快就回来了|希望你能除掉它|解决了螃蟹祸患|这是给你的船票|小海龟欢欢不知跑|你总算找到了小海龟欢欢|谢谢你，帮我找回了小海龟欢欢|弄几个来给我尝尝鲜|这么快就弄来了|有船票没|开船咯/;
   if (!combat && !reward) {
     if (story.test(text) || world.isTalk(pageId)) {
@@ -735,6 +753,7 @@ module.exports = {
   applyUse,
   unequip,
   absorbCombat,
+  exchange,
   syncQuest,
   overlayPlayer,
   itemNameFrom,

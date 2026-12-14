@@ -161,13 +161,13 @@ function load(pages, edges, htmlDir) {
     if (!names.length) continue;
     const uniq = [];
     for (let i = 0; i < names.length; i++) if (uniq.indexOf(names[i]) < 0) uniq.push(names[i]);
-    const kill = text.match(/杀掉【?([\u4e00-\u9fff]{1,12})】?x(\d+)/);
+    const kill = text.match(/(?:杀掉|击杀)【?([\u4e00-\u9fff]{1,12})】?[xX×](\d+)/);
     const row = { id: id, order: order[1], blob: text.slice(0, 280), need: null, ask: '', cost: null };
     const lose = text.match(/失去([\u4e00-\u9fff【】〖〗]{1,16})x(\d+)/);
     if (lose) row.cost = { name: lose[1], n: Number(lose[2]) };
     if (kill) pending.set(names[0], { name: kill[1], n: Number(kill[2]), ask: id });
     const hold = pending.get(names[0]);
-    if (hold && hold.ask !== id && /经验\+\d+/.test(text) && /做得好|解决了|干得不错|谢谢你|这么快/.test(text)) {
+    if (hold && hold.ask !== id && /经验\+\d+/.test(text) && /做得好|解决了|干得不错|谢谢你|这么快|多谢了|功夫又见长|获得\d+/.test(text)) {
       row.need = { name: hold.name, n: hold.n };
       row.ask = hold.ask;
       pending.delete(names[0]);
@@ -176,14 +176,42 @@ function load(pages, edges, htmlDir) {
     for (let i = 0; i < uniq.length; i++) pushName(bucket, uniq[i], row);
     talkIds.add(id);
     blobs.push(row);
-    const core = coreName((text.match(/（支）([\u4e00-\u9fff]{2,16})/) || text.match(/【(每日|赏金|副本|转职)】([\u4e00-\u9fff]{2,16})/) || [])[0] || '');
-    if (core && !questPage.has(core)) questPage.set(core, id);
+    if (!text.includes('当前的可接任务有')) {
+      const titled = text.match(/（支）[\u4e00-\u9fff]{2,16}/) || text.match(/【(?:每日|赏金|副本|转职|师门)】[^：:\s]{2,24}/);
+      if (titled) {
+        const full = titled[0].replace(/\s+/g, '');
+        if (!questPage.has(full)) questPage.set(full, id);
+        const core = coreName(full);
+        if (core && !questPage.has(core)) questPage.set(core, id);
+      }
+    }
     stats.talks += order[0] === 0 ? 1 : 0;
     stats.sides += order[0] === 0 ? 0 : 1;
   }
   stats.buys = buyCost.size;
   stats.places = actors.size;
   return stats;
+}
+
+function rowsNamed(map, name) {
+  const rows = [];
+  const seen = new Set();
+  if (!name || !map) return rows;
+  for (const key of map.keys()) {
+    if (key !== name) {
+      const short = key.length < name.length ? key : name;
+      const long = key.length < name.length ? name : key;
+      if (short.length < 3 || long.length - short.length > 6 || long.slice(-short.length) !== short) continue;
+    }
+    const list = map.get(key) || [];
+    for (let i = 0; i < list.length; i++) {
+      if (seen.has(list[i].id)) continue;
+      seen.add(list[i].id);
+      rows.push(list[i]);
+    }
+  }
+  rows.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+  return rows;
 }
 
 function matchName(text) {
@@ -226,7 +254,7 @@ function isTalk(id) {
 function continueFrom(player, pageId, text) {
   const name = matchName(text);
   if (name && pageId) {
-    const sides = sideTalks.get(name) || [];
+    const sides = rowsNamed(sideTalks, name);
     for (let i = 0; i < sides.length; i++) {
       if (sides[i].id !== pageId) continue;
       for (let j = i + 1; j < sides.length; j++) {
@@ -244,7 +272,7 @@ function nextTalk(player, text) {
   if (/^(?:上|下|左|右):/.test(String(text || ''))) return '';
   const name = matchName(text);
   if (!name) return '';
-  const mains = talks.get(name) || [];
+  const mains = rowsNamed(talks, name);
   for (let i = 0; i < mains.length; i++) {
     const row = mains[i];
     if (name === '船夫' && row.order <= 78 && player.step !== 'boat' && player.step !== 'changan') continue;
@@ -253,7 +281,7 @@ function nextTalk(player, text) {
     if (blocked(player, row)) return row.ask || (i > 0 ? mains[i - 1].id : '');
     return row.id;
   }
-  const sides = sideTalks.get(name) || [];
+  const sides = rowsNamed(sideTalks, name);
   const owned = player.quests || [];
   for (let i = 0; i < sides.length; i++) {
     const row = sides[i];
@@ -290,14 +318,40 @@ function groups() {
   return catalog;
 }
 
-function openQuest(label) {
+function blobHasQuest(blob, label) {
+  if (!label || !blob) return false;
+  if (blob.indexOf(label) >= 0) return true;
+  const kind = String(label).match(/【(每日|赏金|副本|转职|师门)】/);
+  const side = String(label).indexOf('（支）') === 0;
   const core = coreName(label);
-  if (questPage.has(core)) return questPage.get(core);
-  if (questPage.has(label)) return questPage.get(label);
-  for (let i = 0; i < blobs.length; i++) {
-    if (core && blobs[i].blob.indexOf(core) >= 0) return blobs[i].id;
+  if (!core || core.length < 2) return false;
+  let from = 0;
+  while (from < blob.length) {
+    const i = blob.indexOf(core, from);
+    if (i < 0) return false;
+    const window = blob.slice(Math.max(0, i - 6), i);
+    if (kind && window.indexOf(kind[1]) >= 0) return true;
+    if (side && window.indexOf('支') >= 0) return true;
+    from = i + core.length;
   }
-  return '';
+  return false;
+}
+
+function openQuest(label) {
+  const hits = [];
+  for (let i = 0; i < blobs.length; i++) {
+    const blob = blobs[i].blob;
+    if (blob.indexOf('当前的可接任务有') >= 0) continue;
+    if (!blobHasQuest(blob, label)) continue;
+    hits.push(blobs[i]);
+  }
+  for (let i = 0; i < hits.length; i++) {
+    if (hits[i].blob.indexOf('任务起始NPC') >= 0) return hits[i].id;
+  }
+  for (let i = 0; i < hits.length; i++) {
+    if (hits[i].blob.indexOf('[我的任务]') >= 0 && hits[i].blob.indexOf('1.【') < 0) return hits[i].id;
+  }
+  return hits.length ? hits[0].id : '';
 }
 
 function summary() {
