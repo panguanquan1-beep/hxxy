@@ -1,0 +1,449 @@
+body{margin:0;padding:8px 10px 28px;background:#fff;color:#111;font:16px/1.45 sans-serif;word-break:break-word;}
+a{color:#0000ee;}
+img{vertical-align:middle;max-width:100%;height:auto;}
+﻿@keyframes masked-animation {
+    0% { 
+		background-position: 0 0;
+	}
+    100% { 
+		background-position: -100% 0;
+	}
+}
+
+.css1{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #28ff28, #2828ff 10%, #e1e100 20%, #ff00ff 30%,#000000 40%, #5b00ae 50%, #0000c6 60%, #aaaaff 70%, #f7acbc 80%, #CCFF66 90%, #28ff28);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 3s infinite linear;
+ }
+
+.css2{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #FF0000, #FF9933 10%, #FFFF33 20%, #33FF33 30%,#3333FF 40%, #9900FF 50%, #3333FF 60%, #33FF33 70%, #FFFF33 80%, #FF9933 90%, #FF0000);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 3s infinite linear;
+}
+
+.css3{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #141414, #FFCCCC 10%, #99FF99 20%, #66FF66 30%,#FFFF66 40%, #9966FF 50%, #FFFF33 60%, #999999 70%, #FF0000 80%, #00FFCC 90%, #0000FF);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 3s infinite linear;
+}
+
+.css4{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #0000C6, #66FF66 10%, #00EC00 20%, #141414 30%,#FFFF99 40%, #0000C6 50%, #FF00FF 60%, #00EC00 70%, #141414 80%, #FFFF99 90%, #0000C6);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 4s infinite linear;
+}
+
+.css5{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #FF6666, #FFFFCC 10%, #3333FF 20%, #FF6666 30%,#FFFFCC 40%, #3333FF 50%, #FF6666 60%, #FFFFCC 70%, #3333FF 80%, #FF6666 90%, #FFFFCC);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 4s infinite linear;
+}
+
+.css6{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #FF6666, #FFCC66 10%, #CCFF66 20%, #66FF66 30%,#66FFCC 40%, #6699FF 50%, #9966FF 60%, #FF66FF 70%, #999999 80%, #00FF00 90%, #33FF33);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 4s infinite linear;
+}
+
+.css7{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #FF6666, #FFFFCC 10%, #3333FF 20%, #FF6666 30%,#FFFFCC 40%, #FF9999 50%, #FFFF99 60%, #99FF99 70%, #99FFFF 80%, #CC99FF 90%, #FF9999);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 5s infinite linear;
+}
+
+.css8{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #3498db, #f47920 10%, #d71345 20%, #f7acbc 30%,#ffd400 40%, #3498db 50%, #f47920 60%, #d71345 70%, #f7acbc 80%, #ffd400 90%, #3498db);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 5s infinite linear;
+}
+
+.css9{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #141414, #FFFF66 10%, #9933FF 20%, #141414 30%,#FFFF66 40%, #9933FF 50%, #141414 60%, #FFFF66 70%, #9933FF 80%, #ffa000 90%, #141414);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 5s infinite linear;
+}
+
+.css10{
+display: inline;
+width: 220px;
+height: 22px;
+background-image: -webkit-linear-gradient(left, #28ff28, #5b00ae 10%, #0000c6 20%, #aaaaff 30%,#f7acbc 40%, #CCFF66 50%, #ffa060 60%, #ffa040 70%, #ffa020 80%, #ffa000 90%, #ffff00);
+color: transparent;
+-webkit-text-fill-color: transparent;
+-webkit-background-clip: text;
+background-size: 200% 100%;
+animation: masked-animation 5s infinite linear;
+}
+
+.css11_jt{
+background-image: -webkit-gradient( linear, left top, right top, color-stop(0, #f22), 
+color-stop(0.15, #f2f), 
+color-stop(0.3, #22f), 
+color-stop(0.45, #2ff), 
+color-stop(0.6, #2f2),
+color-stop(0.75, #2f2), 
+color-stop(0.9, #ff2), 
+color-stop(1, #f22) );
+color: transparent;
+-webkit-background-clip: text;
+-moz-background-clip: text;
+-ms-background-clip: text;
+-o-background-clip: text;
+}
+
+.css11{
+background: linear-gradient(90deg, #4169E1, #fbd7c6, #fdefac, #bfb5dd, #bed5f5);
+color: transparent;
+-webkit-text-fill-color: transparent;
+/*设置字体颜色透明*/
+-webkit-background-clip: text;
+/*背景裁剪为文本形式*/
+animation: ran 5s linear infinite;
+/*动态5s展示*/
+}
+@keyframes ran {
+	from {
+		background-position: 0 0;
+	}
+	to {
+		background-position: 200px 0;
+	}
+}
+
+.css12{
+color: aqua;
+letter-spacing: 0;
+text-shadow: 
+0px 1px 0px #999,
+0px 1px 0px #888, 
+0px 1px 0px #777, 
+0px 1px 0px #666, 
+0px 1px 0px #555, 
+0px 1px 0px #444, 
+0px 1px 0px #333, 
+0px 1px 7px #001135
+ }
+
+.css13{
+text-shadow:1px 1px 6px deeppink;
+color:deeppink
+}
+
+.css14{
+	background-image: linear-gradient(to right, blue, #66ffff 10%, #cc00ff 20%, #CC00CC 30%, #CCCCFF 40%, #00FFFF 50%, #CCCCFF 60%, #CC00CC 70%, #CC00FF 80%, #66FFFF 90%, blue 100%);
+    background-image: -webkit-linear-gradient(left,blue,#66ffff 10%,#cc00ff 20%,#CC00CC 30%,#CCCCFF 40%, #00FFFF 50%,#CCCCFF 60%,#CC00CC 70%,#CC00FF 80%,#66FFFF 90%,blue 100%);
+    -webkit-text-fill-color: transparent;/* 将字体设置成透明色 */
+    -webkit-background-clip: text;/* 裁剪背景图，使文字作为裁剪区域向外裁剪 */
+    -webkit-background-size: 200% 100%; 
+	background-clip: text;
+    -webkit-animation: masked-animation 3s linear infinite;
+	animation: masked-animation 3s linear infinite;
+}
+
+.css15{
+--interval: 2s;
+text-shadow: 0 0 5px var(--color1),0 0 5px var(--color2),0 0 5px var(--color3),0 0 5px var(--color4);
+will-change: filter, color;
+filter: saturate(60%);
+animation: flicker var(--interval) steps(100) infinite;
+}
+.css15:nth-of-type(1) {
+color: yellow;
+--color1: azure;
+--color2: orangered;
+--color3: mediumblue;
+--color4: dodgerblue;
+font-family: Gruppo;
+}
+.css15:nth-of-type(2) {
+color: lightpink;
+--color1: pink;
+--color2: mediumblue;
+--color3: dodgerblue;
+--color4: azure;
+font-family: Bad Script;
+}
+.css15:nth-of-type(3) {
+  color: lightyellow;
+  --color1: yellow;
+  --color2: dodgerblue;
+  --color3: green;
+  --color4: mediumblue;
+  font-family: Kumar One Outline;
+}
+.css15:nth-of-type(4) {
+  color: lightyellow;
+  --color1: gold;
+  --color2: dodgerblue;
+  --color3: pink;
+  --color4: azure;
+  font-family: Londrina Outline;
+}
+.css15:nth-of-type(5) {
+  color: azure;
+  --color1: azure;
+  --color2: aqua;
+  --color3: dodgerblue;
+  --color4: blue;
+  font-family: Sriracha;
+}
+.css15:nth-of-type(6) {
+  color:  azure;
+  --color1: green;
+  --color2: pink;
+  --color3: dodgerblue;
+  --color4: green;
+  font-family: Yellowtail;
+}
+.css15:nth-of-type(7) {
+  color: lightyellow;
+  --color1: yellow;
+  --color2: orange;
+  --color3: pink;
+  --color4: purple;
+  font-family: Bad Script;
+}
+.css15:nth-of-type(8) {
+  color: yellow;
+  --color1: yellow;
+  --color2: pink;
+  --color3: azure;
+  --color4: pink;
+  font-family: Monoton;
+}
+.css15:nth-of-type(9) {
+  color: lightyellow;
+  --color1: yellow;
+  --color2: gold;
+  --color3: azure;
+  --color4: pink;
+  font-family: Sriracha;
+}
+@keyframes flicker {
+  50% {
+    color:  white;
+    filter: saturate(200%) hue-rotate(90deg);
+  }
+}
+
+.css16{
+	background-image: -webkit-gradient( linear, left top, right top, color-stop(0, #f22), color-stop(0.15, #f2f), color-stop(0.3, #22f), color-stop(0.45, #2ff), color-stop(0.6, #2f2), color-stop(0.75, #2f2), color-stop(0.9, #ff2), color-stop(1, #f22) );
+    color: transparent;
+    -webkit-background-clip: text;
+	-moz-background-clip: text;
+	-ms-background-clip: text;
+	-o-background-clip: text;
+    }
+
+.css17 {
+	width: 195px;
+    white-space: nowrap;
+	background-image: -webkit-linear-gradient(left,#fbff00,#ff7600 10%,#ff0000 20%,#CC00CC 30%, #CCCCFF 40%, #00FFFF 50%,#CCCCFF 60%,#cc0000 70%,#ccff00 80%,#ff0404 90%,#fff000 100%);
+    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    -webkit-background-size: 200% 100%;
+     animation: ani34 4s forwards infinite;
+text-shadow:0px 1px 1px red;
+     font-weight: bold;
+}
+ 
+ @keyframes ani34 {
+     10% {
+text-shadow:0px 1px 1px red;
+     }
+     60% {
+text-shadow:0px 1px 1px red;
+     }
+     70% {
+text-shadow:1px 2px 2px red;
+opacity: 0.8;
+     }
+     75% {
+text-shadow:0px 1px 1px red;
+     }
+     100% {
+text-shadow:0px 1px 1px red;
+     }
+ }
+
+.css18 {
+     width: 200px;
+    background-image: -webkit-linear-gradient(right, #da6085, #ff00eb 20%, #ff0076 30%, #f3df7a 50%,  #f3df7a 60%, #ff00e0 90%,   #da6085);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+     opacity: 0.5;
+     transform: translate(-10px, 0) scale(.5);
+     animation: ani35 6s forwards infinite;
+ }
+ @keyframes ani35 {
+     10% {
+         opacity: 1;
+         background-position:0 0;
+     }
+     40% {
+         opacity: 1;
+         background-position:100% 0;
+     }
+     60% {
+         opacity: 0.5;
+         background-position:0 0;
+     }
+     80% {
+         transform: translate(0) scale(1.1);
+         opacity: 0;
+     }
+     100% {
+         transform: translate(0) scale(1);
+         opacity: 1;
+         background-position:-100% 0;
+     }
+ }
+ 
+.css19{
+	background-image: linear-gradient(160deg, #9ed900, #789262, #a4e2c6, #00e079, #a4e2c6, #789262, #9ed900, #789262, #a4e2c6, #00e079, #a4e2c6, #789262, #9ed900);
+	-webkit-background-clip: text;      
+	color: transparent;      
+	/* width: 320px;当根据内容固定宽度时高亮部分会变多 */
+	-webkit-animation:ani29 5s infinite;  
+}
+
+@-webkit-keyframes ani29 {
+    0% { background-position: 0 0; }
+    100% { background-position: -120px 0; }
+}
+@keyframes ani29 {
+    0% {background-position: 0 0;}
+	100% {background-position: -120px 0;}
+}
+
+.css20 {
+	background-image: -webkit-linear-gradient(left, #da6085, #d7ede1 10%, #014872 20%, #131c85 30%, #60f3ab 40%, #f3df7a 50%, #131c85 60%, #a0eacf 70%, #d7ede1 80%, #014872 90%, #da6085);
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+	-webkit-background-clip: text;
+	background-size: 60% 30%;
+	-webkit-animation:elvis 4s linear infinite;
+}
+@-webkit-keyframes elvis {
+	0% {background-position: 0 0;}
+	50% {background-position: -50% 0;}
+	100% {background-position: -100% 0;}
+}
+@keyframes elvis {
+    0% { background-position: 0 0; }
+    50% { background-position: -50% 0; }
+    100% { background-position: -100% 0; }
+}
+
+.css21{
+	color: #f35626;
+	background-image: linear-gradient(45deg, #f35626, #feab3a);
+	background-image: -webkit-linear-gradient(45deg,#f35626,#feab3a);
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+	animation: ani26 3s infinite linear;
+	-webkit-animation: ani26 3s infinite linear;
+}
+@-webkit-keyframes ani26 {
+    from {
+        -webkit-filter: hue-rotate(0deg);
+    }
+    to {
+        -webkit-filter: hue-rotate(-360deg);
+    }
+}
+
+.css22 {
+	background-image: -webkit-linear-gradient(left,#0A0218,#11064C 10%,#FD250F 20%,#FE5803 30%, #c48ade 40%, #AA1B61 50%,#544CA4 60%,#AA1B61 70%,#FD250F 80%,#11064C 90%,#0A0218 100%);
+	-webkit-text-fill-color: transparent;
+	-webkit-background-clip: text;
+	-webkit-background-size: 200% 100%;
+	-webkit-animation: xucheng 3s linear infinite;
+}
+@-webkit-keyframes xucheng {
+	0% {background-position: 0 0; }
+	100% {background-position: -100% 0; }
+}
+@keyframes xucheng {
+    0% { background-position: 0 0; }
+    100% { background-position: -100% 0; }
+}
+
+.css23 {
+  color: #001135; /* 初始颜色（深蓝色） */
+  letter-spacing: 0;
+  text-shadow: 
+    1px 1px 0px rgba(255, 0, 0, 0.5), /* 红色阴影 */
+    2px 2px 0px rgba(255, 165, 0, 0.5); /* 橙色阴影 */
+  animation: float-shadow 2s ease-in-out infinite alternate, rainbow-color 5s linear infinite;
+}
+@keyframes float-shadow {
+  0% { text-shadow: 1px 1px 0px rgba(255, 0, 0, 0.5), 2px 2px 0px rgba(255, 165, 0, 0.5); }
+  100% { text-shadow: 2px 2px 3px rgba(255, 0, 0, 0.5), 3px 3px 3px rgba(255, 165, 0, 0.5); }
+}
+@keyframes rainbow-color {
+  0% { color: #ff0000; } /* 红色 */
+  14% { color: #ff7f00; } /* 橙色 */
+  28% { color: #ffff00; } /* 黄色 */
+  42% { color: #00ff00; } /* 绿色 */
+  57% { color: #0000ff; } /* 蓝色 */
+  71% { color: #4b0082; } /* 靛蓝色 */
+  85% { color: #9400d3; } /* 紫色 */
+  100% { color: #ff0000; } /* 回到红色 */
+}
