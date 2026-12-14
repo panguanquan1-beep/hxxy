@@ -119,6 +119,8 @@ for (const id of Object.keys(pages)) {
 const equipId = findRel('pages/w010-zhuangbei.html');
 const statusId = findRel('status.html');
 const questId = findRel('pages/w030-q-【查看已接任务】.html');
+const nickEditId = findRel('pages/w025-nicheng-xiugai.html');
+const signEditId = findRel('pages/w027-shuoshuo-xiugai.html');
 
 function normLoc(s) {
   return String(s || '').replace(/\s+/g, '').replace(/（危）|\(危\)/g, '').replace(/，/g, ',');
@@ -159,8 +161,13 @@ let talkHubId = '';
 let fastStartId = '';
 let vipNpcId = '';
 let chengId = '';
+let qinId = '';
+let qinJobId = '';
+let chengJobId = '';
 const featureGoto = new Map();
 const mobFallback = new Map();
+const listSpanBy = new Map();
+const talkFile = new Map();
 
 for (const id of Object.keys(pages)) {
   if (id.startsWith('qd-')) continue;
@@ -251,15 +258,29 @@ for (const id of Object.keys(pages)) {
       }
     }
   }
+  const headM = html.match(/你身上有([^<:：]{1,20})[:：]/) || html.match(/请选择你要购买的([^<：:]{1,20})/);
+  if (headM) {
+    const nums = [];
+    const numRe = />(?:\[重\])?(\d+)\./g;
+    let nm;
+    while ((nm = numRe.exec(html))) nums.push(Number(nm[1]));
+    if (nums.length) {
+      listSpanBy.set(id, {
+        head: headM[1].replace(/\s+/g, ''),
+        first: nums[0],
+        last: nums[nums.length - 1],
+      });
+    }
+  }
   if (!/请选择出口/.test(html) && /自己:/.test(html) && /普攻/.test(html)) {
-    const mob = html.match(/(【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/);
+    const named = fightName(html);
     const vit = html.match(/生命\((\d+)\/(\d+)\)/);
-    if (mob) {
+    if (named) {
       const cur = vit ? Number(vit[1]) : 0;
       const max = vit ? Number(vit[2]) : 0;
       const start = !!vit && cur === max && !/一拳|你赢了|经验\+/.test(html.slice(0, 400));
-      const bare = mob[1].replace(/^【|】$/g, '');
-      const keys = ['攻击' + mob[1], '攻击' + bare];
+      const bare = named.replace(/^【|】$/g, '').replace(/\(虚弱\)(?:\[[^\]]+\])?$/, '').replace(/^【|】$/g, '');
+      const keys = ['攻击' + named, '攻击' + bare];
       for (let k = 0; k < keys.length; k++) {
         if (keys[k] === keys[k - 1]) continue;
         if (!attackPage.has(keys[k])) attackPage.set(keys[k], []);
@@ -315,6 +336,27 @@ for (const id of Object.keys(pages)) {
     if (!dest || !pages[dest] || nextOf.has(id)) continue;
     nextOf.set(id, dest);
     if (!prevOf.has(dest)) prevOf.set(dest, id);
+  }
+}
+const listNext = new Map();
+const listPrev = new Map();
+const listGroups = new Map();
+for (const [id, span] of listSpanBy) {
+  if (!listGroups.has(span.head)) listGroups.set(span.head, []);
+  listGroups.get(span.head).push({ id, first: span.first, last: span.last });
+}
+for (const rows of listGroups.values()) {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const nexts = [];
+    const prevs = [];
+    for (let j = 0; j < rows.length; j++) {
+      if (rows[j].id === row.id) continue;
+      if (rows[j].first === row.last + 1) nexts.push(rows[j].id);
+      if (rows[j].last + 1 === row.first) prevs.push(rows[j].id);
+    }
+    if (nexts.length === 1) listNext.set(row.id, nexts[0]);
+    if (prevs.length === 1) listPrev.set(row.id, prevs[0]);
   }
 }
 const nearMap = new Map();
@@ -399,7 +441,31 @@ function fileTurn(pageId, text) {
 }
 
 function turnPage(pageId, text) {
-  return chainPage(pageId, text) || fileTurn(pageId, text);
+  const chained = chainPage(pageId, text) || fileTurn(pageId, text);
+  if (chained) return chained;
+  if (text === '下.页' || text === '下页') return listNext.get(pageId) || '';
+  if (text === '上.页' || text === '上页' || text === '上一页') return listPrev.get(pageId) || '';
+  if (text === '首页') {
+    let cur = pageId;
+    const seen = new Set();
+    while (listPrev.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      cur = listPrev.get(cur);
+    }
+    const span = listSpanBy.get(cur);
+    if (cur !== pageId && span && span.first === 1) return cur;
+    return '';
+  }
+  if (text === '末页') {
+    let cur = pageId;
+    const seen = new Set();
+    while (listNext.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      cur = listNext.get(cur);
+    }
+    return cur !== pageId ? cur : '';
+  }
+  return '';
 }
 
 function cityHub(player) {
@@ -461,6 +527,14 @@ function bestAttack(player, label) {
     }
   }
   return best || backup;
+}
+
+function fightName(html) {
+  const hp = String(html || '').match(/(【[^<\n】]{1,24}】(?:\([^)<\n]{0,16}\))?(?:\[[^\]<\n]{1,8}\])?|[\u4e00-\u9fff]{2,12}(?:\([^)<\n]{0,40}\))?)(?:<br\s*\/?>|\s)*HP:/i);
+  if (hp) return hp[1];
+  const br = String(html || '').match(/(【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/);
+  if (br && !/^(普攻|快捷|自己|拔草|灵蛇|挥砍)/.test(br[1])) return br[1];
+  return '';
 }
 
 function anyFight(label) {
@@ -534,8 +608,8 @@ function fightFoe(pageId) {
   if (!fight) return '';
   let html = '';
   try { html = readPage(pageId); } catch (e) { html = ''; }
-  const mob = html.match(/(【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/);
-  return mob ? mob[1].replace(/^【|】$/g, '') : '';
+  const named = fightName(html);
+  return named ? named.replace(/^【|】$/g, '').replace(/\(虚弱\)(?:\[[^\]]+\])?$/, '').replace(/^【|】$/g, '') : '';
 }
 
 const EQUIP_NAMES = new Set(['短剑', '鱼巾', '破皮靴', '牛皮鞋', '〖玄冰头盔〗']);
@@ -1050,6 +1124,14 @@ function applyHud(html, player) {
   return html.slice(0, lineStart) + '<a href="gCmd.do?cmd=hold">基础操作显示</a><br>\n' + html.slice(end);
 }
 
+function bestTalk(text) {
+  const key = talkKey(text);
+  if (!key || key.length < 2) return '';
+  const file = talkFile.get(key);
+  if (!file) return '';
+  return ensureCraft('quest-pages/' + file) || '';
+}
+
 function routePlayer(session, hit) {
   const player = session.player;
   if (!player || !player.entered) return '';
@@ -1091,6 +1173,9 @@ function routePlayer(session, hit) {
   if (text === '快速开始！' && fastStartId) return fastStartId;
   if (text === '成就' && achieveId) return achieveId;
   if (text === '如意特权大使' && vipNpcId) return vipNpcId;
+  if ((text === '【转职-将军府大将军】' || text === '【转职】将军府大将军') && qinJobId) return qinJobId;
+  if (text === '【转职-一路向西】' && chengJobId) return chengJobId;
+  if (text.indexOf('攻击') !== 0 && text.indexOf('秦琼') >= 0 && text.indexOf('79') >= 0 && qinId) return qinId;
   if (text.indexOf('程咬金') >= 0 && chengId) return chengId;
   if (text === '【查看已接任务】' || text === '查看已接任务') return questId;
   if (featureGoto.has(text)) return featureGoto.get(text);
@@ -1239,6 +1324,18 @@ function routePlayer(session, hit) {
       const dest = claimTarget(player, (ctx && ctx.before) || '');
       if (dest === 'stay') return hit.pageId;
       if (dest && pages[dest]) return dest;
+    }
+    if (text === '不再提示！') {
+      player.noHint = true;
+      return hit.pageId;
+    }
+    if (text === '修改') {
+      let html = '';
+      try { html = readPage(hit.pageId); } catch (e) { html = ''; }
+      const ctx = aroundLink(html, hit.index);
+      const before = (ctx && ctx.before) || '';
+      if (/昵称/.test(before) && nickEditId) return nickEditId;
+      if (/说说/.test(before) && signEditId) return signEditId;
     }
     if (text === '选择') {
       let html = '';
@@ -1393,6 +1490,8 @@ function routePlayer(session, hit) {
     }
     const turned = turnPage(hit.pageId, text);
     if (turned) return turned;
+    const talked = bestTalk(text);
+    if (talked && talked !== hit.pageId) return talked;
   }
   if ((text === '杂货拍卖行' || text === '拍卖市场' || text === '返回拍卖行') && auctionId && hit.index >= 0 && !edges[hit.pageId + ':' + hit.index]) {
     return auctionId;
@@ -1684,6 +1783,41 @@ for (const tabName of ['all', 'equip', 'gem', 'heal', 'book', 'quest', 'other', 
 }
 publishPage('shop-find', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 
+function talkKey(s) {
+  return squashName(s).replace(/[（）()]/g, '');
+}
+
+function buildTalkIndex() {
+  const dir = '/workspace/wap-replica/craft/quest-pages';
+  if (!fs.existsSync(dir)) return;
+  const names = fs.readdirSync(dir).filter((name) => name.endsWith('.html') && name.indexOf('走_') < 0);
+  const groups = new Map();
+  const banned = /查看|攻击|返回|结果|物品|详情|领取|兑换|购买|继续|普攻|未接|主线|战斗|传送|状态|任务|下页|上页/;
+  const skipKey = new Set(['拜师', '继续', '返回', '查看', '使用', '领取', '攻击', '状态', '物品', '任务']);
+  for (let i = 0; i < names.length; i++) {
+    const file = names[i];
+    if (banned.test(file) || file.indexOf('G_') >= 0 || file.indexOf('F_') >= 0) continue;
+    const body = file.replace(/\.html$/, '').replace(/^[qfm]\d+-/, '');
+    const parts = body.split('_').map(talkKey).filter(Boolean);
+    if (!parts.length) continue;
+    const key = parts[parts.length - 1];
+    if (!/^[\u4e00-\u9fff]{2,8}$/.test(key) || skipKey.has(key)) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(file);
+  }
+  for (const [key, files] of groups) {
+    if (files.length !== 1) continue;
+    talkFile.set(key, files[0]);
+  }
+  talkFile.set(talkKey('西域商人（赏金）'), 'q982-西域商人79e_西域商人.html');
+  talkFile.set(talkKey('多宝道人【洞天福地】'), 'q939-多宝道人_多宝道人.html');
+  talkFile.set(talkKey('南极仙翁（师徒）'), 'q010-s04-南极仙翁_师徒_.html');
+  talkFile.set(talkKey('返回店小二'), 'q084-店小二_返回店小二.html');
+  talkFile.set(talkKey('返回小兰'), 'q012-小兰后_返回小兰.html');
+  talkFile.set('镖头', 'q410-总镖头萧升_总镖头萧升.html');
+  talkFile.set('小兰', 'q009-s02-小兰.html');
+}
+
 function squashName(s) {
   return String(s || '').replace(/&nbsp;|&#160;/g, '').replace(/\s+/g, '').replace(/[【】〖〗]/g, '');
 }
@@ -1752,7 +1886,13 @@ function loadFeature() {
   }
   fastStartId = ensureCraft('quest-pages/q485-转职快速开始_快速开始_.html');
   vipNpcId = ensureCraft('quest-pages/q010-s02-如意特权大使.html');
-  chengId = ensureCraft('quest-pages/q132-_79转职_开国元勋程咬金_79转职_开国元勋程咬金.html');
+  chengId = ensureCraft('quest-pages/q1706-程咬金再查_程咬金.html')
+    || ensureCraft('quest-pages/q1708-程咬金转职_程咬金.html')
+    || ensureCraft('quest-pages/q132-_79转职_开国元勋程咬金_79转职_开国元勋程咬金.html');
+  qinId = ensureCraft('quest-pages/q1704-秦琼79转职查_秦琼.html');
+  qinJobId = ensureCraft('quest-pages/q1705-秦琼转职大将军页_转职_将军府大将军_.html');
+  chengJobId = ensureCraft('quest-pages/q1709-转职一路向西_转职_一路向西_.html');
+  buildTalkIndex();
   const cards = [
     'q1661-F_聊天_查看最近玩家_胜天半子__胜天半子_.html',
     'q1658-F_聊天_查看最近玩家_南禮士路__南禮士路_.html',
@@ -2091,6 +2231,9 @@ function render(session, pageId, banner) {
   if (session.player) game.absorbCombat(session.player, pageId, html);
   html = game.applyClock(html);
   html = game.overlayPlayer(html, session.player);
+  if (session.player && session.player.noHint) {
+    html = html.replace(/<img\b[^>]*alt="感叹号"[^>]*>[\s\S]*?<a\b[^>]*>\s*不再提示！\s*<\/a>\s*(?:<br\s*\/?>)?/gi, '');
+  }
   html = applyHud(html, session.player);
   if (session.player && session.player.returnFlash) {
     const line = session.player.returnFlash;
@@ -2786,6 +2929,10 @@ if (dumpFile) {
     fast: !!fastStartId,
     vip: !!vipNpcId,
     cheng: !!chengId,
+    qin: !!qinId,
+    qinJob: !!qinJobId,
+    chengJob: !!chengJobId,
+    talks: [...talkFile.keys()],
     achieve: !!achieveId,
     features: features,
     who: who,
