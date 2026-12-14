@@ -217,6 +217,99 @@ for (const id of Object.keys(pages)) {
   }
 }
 
+const exitMap = new Map();
+for (const [key, row] of canonical) {
+  const dirs = {};
+  const links = (pages[row.id] && pages[row.id].links) || [];
+  for (let i = 0; i < links.length; i++) {
+    const mv = String(links[i][1] || '').match(/^(上|下|左|右):(.+)$/);
+    if (mv && !dirs[mv[1]]) dirs[mv[1]] = normLoc(mv[2]);
+  }
+  exitMap.set(key, dirs);
+}
+const relBy = new Map();
+for (const id of Object.keys(pages)) {
+  const rel = pages[id] && pages[id].rel;
+  if (rel && !relBy.has(rel)) relBy.set(rel, id);
+}
+
+function coordNeighbor(loc, dir) {
+  const m = String(loc || '').match(/^(.*)\((\d+),(\d+)\)$/);
+  if (!m) return '';
+  let x = Number(m[2]);
+  let y = Number(m[3]);
+  if (dir === '上') y += 1;
+  else if (dir === '下') y -= 1;
+  else if (dir === '左') x -= 1;
+  else if (dir === '右') x += 1;
+  else return '';
+  if (x < 0 || y < 0) return '';
+  const name = m[1] + '(' + x + ',' + y + ')';
+  return canonical.has(normLoc(name)) ? name : '';
+}
+
+function turnPage(pageId, text) {
+  const rel = (pages[pageId] && pages[pageId].rel) || '';
+  const pm = rel.match(/^(.*?)-p(\d+)\.html$/);
+  if (!pm) return '';
+  const stem = pm[1];
+  const n = Number(pm[2]);
+  let to = 0;
+  if (text === '下.页' || text === '下页') to = n + 1;
+  else if (text === '上.页' || text === '上页' || text === '上一页') to = n - 1;
+  else if (text === '首页') to = 1;
+  else if (text === '末页') {
+    let best = 0;
+    for (let k = 1; k < n + 40; k++) {
+      if (relBy.has(stem + '-p' + k + '.html')) best = k;
+    }
+    to = best;
+  }
+  if (to < 1 || to === n) return '';
+  return relBy.get(stem + '-p' + to + '.html') || '';
+}
+
+function shortcutSlot(pageId, index, text) {
+  const links = (pages[pageId] && pages[pageId].links) || [];
+  let n = 0;
+  for (let i = 0; i <= index; i++) {
+    if ((links[i][1] || '') === text) n += 1;
+  }
+  if (text === '快捷') return n + 1;
+  if (text === '快捷(宠物)') return n + 7;
+  return 0;
+}
+
+function hotkeysOf(player) {
+  const blank = { 1: '普攻', 2: '', 3: '', 4: '', 5: '', 6: '', 7: '', 8: '', 9: '' };
+  if (!player) return blank;
+  if (!player.hotkeys) player.hotkeys = blank;
+  return player.hotkeys;
+}
+
+function hotkeyHtml(player) {
+  const book = hotkeysOf(player);
+  const lines = ['[战斗场景快捷键设置]<br>'];
+  for (let i = 1; i <= 9; i++) {
+    const label = book[i] || '选择';
+    const title = i >= 8 ? '快捷键' + i + '(宠物)' : '快捷键' + i;
+    lines.push(title + ':<a href="gCmd.do?cmd=hold" data-act="hotkey:' + i + '">' + game.esc(label) + '</a><br>');
+  }
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
+function hotkeyPickHtml(player) {
+  const learned = (player && player.skills) || [];
+  const names = ['普攻'].concat(['挥砍', '灵蛇', '拔草', '捕捉'].filter((n) => learned.indexOf(n) >= 0));
+  const lines = ['选择技能<br>'];
+  for (let i = 0; i < names.length; i++) {
+    lines.push('<a href="gCmd.do?cmd=hold" data-act="sethot:' + names[i] + '">' + names[i] + '</a><br>');
+  }
+  lines.push('<a href="gCmd.do?cmd=hold">返回</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
 const WORRY_ID = 'qd-worry';
 pages[WORRY_ID] = {
   rel: 'quests/村长的担心',
@@ -364,7 +457,7 @@ function sceneFor(player) {
 function routePlayer(session, hit) {
   const player = session.player;
   if (!player || !player.entered) return '';
-  const text = (hit && (hit.text || hit.orig)) || '';
+  let text = (hit && (hit.text || hit.orig)) || '';
   const act = (hit && hit.act) || '';
   const move = text.match(/^(?:上|下|左|右):(.+)$/);
   if (move) {
@@ -405,14 +498,24 @@ function routePlayer(session, hit) {
     player.skillFlash = '你设置挥砍为默认技能';
     return 'skills';
   }
-  if (text === '刷新' || text === '返回游戏') {
-    if (text === '返回游戏') player.fighting = '';
+  if (text === '返回' && hit.pageId === 'hotkey-pick') return 'hotkeys';
+  if (text === '刷新' || text === '返回游戏' || text === '返回场景') {
+    if (text === '返回游戏' || text === '返回场景') player.fighting = '';
     return sceneFor(player);
   }
   if (/^查看地图/.test(text)) {
     const key = player.loc || '村长家';
     if (mapByLoc.has(key)) return mapByLoc.get(key);
-    return ensureMap(key);
+    return ensureMap(key, 'ns');
+  }
+  if (text === '放大' || text === '横向扩展显示' || text === '纵向扩展显示' || text === '缩小') {
+    const edged = hit.index >= 0 && !!edges[hit.pageId + ':' + hit.index];
+    if (!edged) {
+      const here = pages[hit.pageId] || {};
+      const key = here.mapKey || player.loc || '村长家';
+      const mode = text === '放大' ? 'zoom' : (text === '横向扩展显示' ? 'ew' : 'ns');
+      return ensureMap(key, mode);
+    }
   }
   const named = text.match(/^(?:\d+\.)(.+?)x\d+$/);
   if (named && itemPage.has(named[1])) return itemPage.get(named[1]);
@@ -499,6 +602,19 @@ function routePlayer(session, hit) {
     const bare = String(text).replace(/^【|】$/g, '');
     const mobHit = mobPage.get(text) || mobPage.get(bare);
     if (mobHit && pages[mobHit] && mobHit !== hit.pageId) return mobHit;
+    if (text === '快捷键设置') return 'hotkeys';
+    if (/^(上|下|左|右)$/.test(text)) {
+      const here = pages[hit.pageId] || {};
+      const loc = normLoc(here.loc || '');
+      if (loc) {
+        const named = (exitMap.get(loc) || {})[text];
+        const destName = named || coordNeighbor(loc, text);
+        const dest = destName && canonical.get(normLoc(destName));
+        if (dest && dest.id !== hit.pageId) return dest.id;
+      }
+    }
+    const turned = turnPage(hit.pageId, text);
+    if (turned) return turned;
   }
   if ((text === '杂货拍卖行' || text === '拍卖市场' || text === '返回拍卖行') && auctionId && hit.index >= 0 && !edges[hit.pageId + ':' + hit.index]) {
     return auctionId;
@@ -534,7 +650,29 @@ function routePlayer(session, hit) {
       return best.id;
     }
   }
-  if (text === '返回游戏' || text === '逃跑') player.fighting = '';
+  if (text === '返回游戏' || text === '返回场景' || text === '逃跑') player.fighting = '';
+  if ((text === '快捷' || text === '快捷(宠物)') && !(hit.index >= 0 && edges[hit.pageId + ':' + hit.index])) {
+    const slot = shortcutSlot(hit.pageId, hit.index, text);
+    const skill = hotkeysOf(player)[slot] || '';
+    if (skill && skill !== '选择' && CAST_PAGE[skill] && game.hasSkill(player, skill)) {
+      if (!player.fighting) player.fighting = '战斗';
+      player.fightBack = hit.pageId;
+      player.fightPage = hit.pageId;
+      return CAST_PAGE[skill];
+    }
+    if (skill === '普攻') {
+      text = '普攻';
+      const links = (pages[hit.pageId] && pages[hit.pageId].links) || [];
+      for (let i = 0; i < links.length; i++) {
+        if (links[i][1] === '普攻') {
+          hit.index = i;
+          break;
+        }
+      }
+    } else {
+      return hit.pageId;
+    }
+  }
   let pokePage = hit.pageId;
   let pokeIndex = hit.index;
   if (text === '普攻' && String(hit.pageId).indexOf('cast-') === 0 && player.fightBack && pages[player.fightBack]) {
@@ -577,6 +715,9 @@ function routePlayer(session, hit) {
     const edge = edges[hit.pageId + ':' + hit.index] || '';
     const cost = world.costOf(edge);
     if (cost && player.silver < cost) return hit.pageId;
+  }
+  if (!(hit.index >= 0 && edges[hit.pageId + ':' + hit.index])) {
+    if (text === '普攻' || text === '快捷' || text === '快捷(宠物)') return hit.pageId;
   }
   return '';
 }
@@ -652,10 +793,33 @@ function npcPage(player, text, hit) {
   return '';
 }
 
-function ensureMap(key) {
-  const id = 'map-' + crypto.createHash('md5').update(String(key)).digest('hex').slice(0, 10);
-  if (pages[id]) return id;
-  const scene = canonical.get(key);
+function walkMap(key, mode) {
+  const step = mode === 'ew' ? ['左', '右'] : ['上', '下', '左', '右'];
+  const seen = new Set([normLoc(key)]);
+  const found = [];
+  let frontier = [normLoc(key)];
+  for (let depth = 1; depth <= 2; depth++) {
+    const next = [];
+    for (let i = 0; i < frontier.length; i++) {
+      const ex = exitMap.get(frontier[i]) || {};
+      for (let d = 0; d < step.length; d++) {
+        const name = ex[step[d]];
+        if (!name || seen.has(name) || !canonical.has(name)) continue;
+        seen.add(name);
+        next.push(name);
+        found.push(name);
+      }
+    }
+    frontier = next;
+  }
+  return found;
+}
+
+function ensureMap(key, mode) {
+  const kind = mode || 'ns';
+  const id = 'map-' + kind + '-' + crypto.createHash('md5').update(String(key)).digest('hex').slice(0, 10);
+  if (pages[id] && pages[id].mapKey) return id;
+  const scene = canonical.get(normLoc(key)) || canonical.get(key);
   let blurb = key;
   if (scene) {
     let html = '';
@@ -674,6 +838,28 @@ function ensureMap(key) {
     have[dir] = '<a href="gCmd.do?cmd=hold" accesskey="' + access[dir] + '">往' + dir + '移' + arrow[dir] + '</a>';
   }
   const dirs = ['北', '南', '西', '东'].filter((d) => have[d]).map((d) => have[d]);
+  const extra = [];
+  if (kind !== 'ns') {
+    const names = walkMap(normLoc(key), kind);
+    const order = kind === 'ew' ? ['左', '右'] : ['上', '下', '左', '右'];
+    for (let i = 0; i < names.length; i++) {
+      const ex = exitMap.get(names[i]) || {};
+      const bits = [];
+      for (let d = 0; d < order.length; d++) {
+        if (!ex[order[d]]) continue;
+        bits.push('<a href="gCmd.do?cmd=hold">' + order[d] + ':' + game.esc(ex[order[d]]) + '</a>');
+      }
+      extra.push(game.esc(names[i]) + (bits.length ? ' ' + bits.join(' ') : '') + '<br>');
+    }
+  }
+  const size = kind === 'ns' ? '0' : '1';
+  const vertical = kind === 'ew' ? '1' : '0';
+  const zoomLink = kind === 'zoom'
+    ? '<a href="gCmd.do?cmd=hold" accesskey="3">缩小</a><br>'
+    : '<a href="gCmd.do?cmd=hold" accesskey="1">放大</a><br>';
+  const wideLink = kind === 'ew'
+    ? '<a href="gCmd.do?cmd=hold" accesskey="1">纵向扩展显示</a><br>'
+    : '<a href="gCmd.do?cmd=hold" accesskey="1">横向扩展显示</a><br>';
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<!DOCTYPE html PUBLIC "-//WAPFORUM//DTD XHTML Mobile 1.0//EN" "http://www.wapforum.org/DTD/xhtml-mobile10.dtd">',
@@ -681,10 +867,11 @@ function ensureMap(key) {
     '<head><title>西游情人谷(18~20区)</title>',
     '<link href="game.css" type="text/css" rel="stylesheet"/>',
     '</head><body><p>',
-    '<img src="showSceneImg.do?id=s0&amp;size=0&amp;vertical=0&amp;gid=g1570" alt="' + game.esc(key) + '"><br>',
+    '<img src="showSceneImg.do?id=s0&amp;size=' + size + '&amp;vertical=' + vertical + '&amp;gid=g1570" alt="' + game.esc(key) + '"><br>',
     dirs.join('<br>\n') + (dirs.length ? '<br>\n' : ''),
-    '<a href="gCmd.do?cmd=hold" accesskey="1">放大</a><br>',
-    '<a href="gCmd.do?cmd=hold" accesskey="1">横向扩展显示</a><br>',
+    extra.join('\n'),
+    zoomLink,
+    wideLink,
     game.esc(blurb) + '<br>',
     '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>',
     '提示：横向扩展显示表示除中心位置以外的所有地点只显示东、西两边的地点，<br>',
@@ -694,8 +881,9 @@ function ensureMap(key) {
     '其中默认为纵向扩展显示<br>',
     '</p></body></html>',
   ].join('\n');
-  pages[id] = { rel: 'generated/map', loc: '', links: parseAnchors(body) };
-  htmlExtra.set(id, body);
+  publishPage(id, body);
+  pages[id].mapKey = normLoc(key);
+  pages[id].loc = '';
   return id;
 }
 
@@ -715,6 +903,8 @@ publishPage('cast-grass', wrapBody('你使用了拔草<br>\n攻击多个目标�
 publishPage('pet-forge', wrapBody('这里可以对宠物装备部位进行强化！<br>\n<a href="gCmd.do?cmd=hold">【宠物武器强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物衣服强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物头盔强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物鞋子强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物佩戴强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物首饰强化】</a><br>\n============<br>\n务必将宠物放出后再强化！<br>\n否则可能会只扣材料，不加属性！<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>\n<a href="gCmd.do?cmd=hold">返回场景</a><br>'));
 publishPage('sell', wrapBody('请选择你要卖掉的物品：<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 publishPage('sell-done', wrapBody('返回列表<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+publishPage('hotkeys', hotkeyHtml(null));
+publishPage('hotkey-pick', hotkeyPickHtml(null));
 
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -793,9 +983,15 @@ function storyTarget(pageId, text, index) {
   return '';
 }
 
+const OUTSIDE_NAMES = new Set(['3GQQ家园社区', '返回ZUIWAP平台', '官方qq群', '修改密码']);
+
 function resolve(session, cmd) {
   const hit = session.cmds.get(String(cmd || '').toLowerCase());
   if (!hit) return { closed: true, text: '' };
+  const outsideLabel = String(hit.text || hit.orig || '').trim();
+  if (OUTSIDE_NAMES.has(outsideLabel) || OUTSIDE_NAMES.has(String(hit.orig || '').trim())) {
+    return { outsideNote: true, text: outsideLabel };
+  }
   if (hit.outside || hit.kind === 'closed') return { closed: true, text: hit.text || '' };
   if (hit.kind === 'act') return { act: hit.act, text: hit.text, pageId: hit.pageId };
   if (hit.kind === 'form') return { form: hit.form, text: hit.text || '', pageId: hit.pageId };
@@ -910,6 +1106,8 @@ function render(session, pageId, banner) {
   if (pageId.indexOf('board-') === 0) publishPage(pageId, boardHtml(pageId.slice(6)));
   if (pageId === 'sell' && session.player) publishPage('sell', sellListHtml(session.player));
   if (pageId === 'sell-done' && session.player) publishPage('sell-done', sellDoneHtml(session.player));
+  if (pageId === 'hotkeys') publishPage('hotkeys', hotkeyHtml(session.player));
+  if (pageId === 'hotkey-pick') publishPage('hotkey-pick', hotkeyPickHtml(session.player));
   if (CAST_PAGE[pageId] || pageId === 'cast-slash' || pageId === 'cast-snake' || pageId === 'cast-grass') {
     const castName = pageId === 'cast-snake' ? '灵蛇' : (pageId === 'cast-grass' ? '拔草' : '挥砍');
     const info = SKILL_INFO[castName];
@@ -1302,6 +1500,25 @@ function send(res, code, type, body, session) {
   res.end(buf);
 }
 
+function outsideHtml() {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!DOCTYPE html PUBLIC "-//WAPFORUM//DTD XHTML Mobile 1.0//EN" "http://www.wapforum.org/DTD/xhtml-mobile10.dtd">',
+    '<html xmlns="http://www.w3.org/1999/xhtml">',
+    '<head>',
+    '<meta name="viewport" content="width=device-width, initial-scale=1"/>',
+    '<title>西游情人谷(18~20区)</title>',
+    '<link href="game.css" type="text/css" rel="stylesheet"/>',
+    '</head>',
+    '<body>',
+    '<p>站外链接<br>',
+    '<a href="back">返回上一级</a><br>',
+    '<a href="./">返回游戏</a><br>',
+    '</p>',
+    '</body></html>',
+  ].join('\n');
+}
+
 function closedHtml(text) {
   const label = text ? game.esc(String(text)) : '';
   const extra = label ? label + '<br>\n' : '';
@@ -1372,6 +1589,22 @@ function handle(req, res, raw) {
   if (pathname === '/gCmd.do' || pathname.endsWith('/gCmd.do')) {
     const cmd = url.searchParams.get('cmd') || '';
     const hit = resolve(session, cmd);
+    if (hit.outsideNote) {
+      send(res, 200, 'text/html; charset=UTF-8', outsideHtml(), session);
+      return;
+    }
+    if (hit.act && hit.act.indexOf('hotkey:') === 0 && session.player) {
+      session.player.hotkeyPick = hit.act.slice(7);
+      send(res, 200, 'text/html; charset=UTF-8', show(session, 'hotkey-pick', null, '快捷键'), session);
+      return;
+    }
+    if (hit.act && hit.act.indexOf('sethot:') === 0 && session.player) {
+      const skill = hit.act.slice(7);
+      const slot = String(session.player.hotkeyPick || '2');
+      hotkeysOf(session.player)[slot] = skill === '选择' ? '' : skill;
+      send(res, 200, 'text/html; charset=UTF-8', show(session, 'hotkeys', null, '快捷键'), session);
+      return;
+    }
     if (hit.form === 'register' && req.method === 'POST') {
       const made = registerPlayer(session, raw);
       const who = made.session || session;

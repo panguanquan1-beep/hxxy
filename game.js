@@ -369,6 +369,10 @@ function knownUse(name) {
     || name === '打猎心得' || name === '宠物指南'
     || name === '新手礼包（1级）' || name === '新手礼包（10级）'
     || name === '新手礼包（20级）' || name === '新手礼包（30级）'
+    || name === '新手礼包（50级）' || name === '【西游晚间登录礼包】'
+    || name === '【蟠桃】' || name === '【三千年蟠桃】'
+    || name === '红苹果' || name === '冰糖葫芦'
+    || name === '金创药' || name === '云南白药' || name === '混元丹' || name === '灵丹' || name === '桂花酒'
     || Object.prototype.hasOwnProperty.call(SLOTS, name);
 }
 
@@ -474,15 +478,20 @@ function applyUse(player, name) {
     addItem(player, name, -1);
     player.silver += 28888;
     addItem(player, '混元丹', 30);
-    addItem(player, '剧场票', 1);
+    addItem(player, '【剧场票】', 1);
     addItem(player, '云南白药', 30);
     addItem(player, '新手礼包（30级）', 1);
+    addItem(player, '【宠物经验卷（小）】', 15);
+    addItem(player, '【宠物经验卷】', 8);
     return [
       '银两+28888',
+      '失去新手礼包（20级）x1',
       '得到混元丹x30',
-      '得到剧场票x1',
+      '得到【剧场票】x1',
       '得到云南白药x30',
       '得到新手礼包（30级）x1',
+      '得到【宠物经验卷（小）】x15',
+      '得到【宠物经验卷】x8',
     ];
   }
   if (name === '新手礼包（30级）') {
@@ -495,16 +504,85 @@ function applyUse(player, name) {
     addItem(player, '〖寻妖令〗', 8);
     addItem(player, '一级防具强化玉(防)', 4);
     addItem(player, '【蟠桃】', 2);
+    addItem(player, '【宠物经验卷（小）】', 15);
+    addItem(player, '【宠物经验卷】', 10);
+    addItem(player, '【宠物经验卷（大）】', 1);
     return [
       '银两+88888',
       '得到云南白药x80',
       '得到灵丹x30',
+      '失去新手礼包（30级）x1',
       '得到【小蟠桃】x8',
       '得到新手礼包（50级）x1',
+      '得到【宠物经验卷（小）】x15',
+      '得到【宠物经验卷】x10',
+      '得到【宠物经验卷（大）】x1',
       '得到〖寻妖令〗x8',
       '得到一级防具强化玉(防)x4',
       '得到【蟠桃】x2',
     ];
+  }
+  if (name === '新手礼包（50级）') {
+    addItem(player, name, -1);
+    addItem(player, '猕猴桃干', 30);
+    addItem(player, '苹果', 10);
+    addItem(player, '【易容丹】', 1);
+    addItem(player, '【神秘蟠桃】', 1);
+    addItem(player, '【宠物经验卷】', 10);
+    addItem(player, '【宠物经验卷（大）】', 10);
+    addItem(player, '新手礼包（65级）', 1);
+    addItem(player, '【蟠桃】', 6);
+    addItem(player, '【三千年蟠桃】', 4);
+    return [
+      '得到猕猴桃干x30',
+      '得到苹果x10',
+      '得到【易容丹】x1',
+      '得到【神秘蟠桃】x1',
+      '失去新手礼包（50级）x1',
+      '得到【宠物经验卷】x10',
+      '得到【宠物经验卷（大）】x10',
+      '得到新手礼包（65级）x1',
+      '得到【蟠桃】x6',
+      '得到【三千年蟠桃】x4',
+    ];
+  }
+  if (name === '【西游晚间登录礼包】') {
+    addItem(player, name, -1);
+    addItem(player, '【强化防具宝石箱】', 1);
+    addItem(player, '【精灵果】', 2);
+    addItem(player, '【魔化石】', 20);
+    addItem(player, '【万能果】', 66);
+    return [
+      '一道白光闪过~',
+      '得到【强化防具宝石箱】x1',
+      '得到【精灵果】x2',
+      '得到【魔化石】x20',
+      '得到【万能果】x66',
+      '失去【西游晚间登录礼包】x1',
+    ];
+  }
+  if (name === '【蟠桃】' || name === '【三千年蟠桃】') {
+    addItem(player, name, -1);
+    const gain = name === '【三千年蟠桃】' ? 3650000 : 950000;
+    const before = player.level;
+    giveExp(player, gain);
+    lines.push('使用' + name, '经验+' + gain);
+    if (player.level !== before) lines.push('升级了，你目前为' + player.level + '级！');
+    return lines;
+  }
+  const healHp = { '红苹果': 258666, '金创药': 380, '云南白药': 380, '混元丹': 380, '灵丹': 380 };
+  const healMp = { '冰糖葫芦': 40, '桂花酒': 50 };
+  if (Object.prototype.hasOwnProperty.call(healHp, name)) {
+    addItem(player, name, -1);
+    player.hp = Math.min(sheet(player).hp, player.hp + healHp[name]);
+    return name === '红苹果'
+      ? ['使用红苹果', '使用可以恢复体力258666']
+      : ['使用' + name, '生命+' + healHp[name]];
+  }
+  if (Object.prototype.hasOwnProperty.call(healMp, name)) {
+    addItem(player, name, -1);
+    player.mp = Math.min(sheet(player).mp, player.mp + healMp[name]);
+    return ['使用' + name, '使用后恢复内力' + healMp[name]];
   }
   const slot = SLOTS[name];
   if (slot) {
