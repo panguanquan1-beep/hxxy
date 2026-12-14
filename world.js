@@ -265,6 +265,7 @@ function continueFrom(player, pageId, text) {
       return '';
     }
   }
+  if (String(text || '').indexOf('<') >= 0) return '';
   return nextTalk(player, text);
 }
 

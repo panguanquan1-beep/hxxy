@@ -168,6 +168,7 @@ const featureGoto = new Map();
 const mobFallback = new Map();
 const listSpanBy = new Map();
 const talkFile = new Map();
+const tpByLabel = new Map();
 
 for (const id of Object.keys(pages)) {
   if (id.startsWith('qd-')) continue;
@@ -265,10 +266,12 @@ for (const id of Object.keys(pages)) {
     let nm;
     while ((nm = numRe.exec(html))) nums.push(Number(nm[1]));
     if (nums.length) {
+      const silverM = html.match(/银两:([^<两\n]{1,20})两/);
       listSpanBy.set(id, {
         head: headM[1].replace(/\s+/g, ''),
         first: nums[0],
         last: nums[nums.length - 1],
+        silver: silverM ? silverM[1].replace(/\s+/g, '') : '',
       });
     }
   }
@@ -359,6 +362,40 @@ for (const rows of listGroups.values()) {
     if (prevs.length === 1) listPrev.set(row.id, prevs[0]);
   }
 }
+const silverNext = new Map();
+const silverPrev = new Map();
+const silverGroups = new Map();
+for (const [id, span] of listSpanBy) {
+  if (!span.silver || span.head === '银两') continue;
+  const key = span.head + '|' + span.silver;
+  if (!silverGroups.has(key)) silverGroups.set(key, []);
+  silverGroups.get(key).push({ id, first: span.first, last: span.last });
+}
+function oneRange(arr) {
+  if (!arr.length) return '';
+  const key0 = arr[0].first + '-' + arr[0].last;
+  for (let k = 1; k < arr.length; k++) {
+    if (arr[k].first + '-' + arr[k].last !== key0) return '';
+  }
+  const sorted = arr.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return sorted[0].id;
+}
+for (const rows of silverGroups.values()) {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const nexts = [];
+    const prevs = [];
+    for (let j = 0; j < rows.length; j++) {
+      if (rows[j].id === row.id) continue;
+      if (rows[j].first === row.last + 1) nexts.push(rows[j]);
+      if (rows[j].last + 1 === row.first) prevs.push(rows[j]);
+    }
+    const n = oneRange(nexts);
+    const p = oneRange(prevs);
+    if (n && !listNext.has(row.id)) silverNext.set(row.id, n);
+    if (p && !listPrev.has(row.id)) silverPrev.set(row.id, p);
+  }
+}
 const nearMap = new Map();
 for (const [key, dirs] of exitMap) {
   const names = Object.keys(dirs);
@@ -443,14 +480,20 @@ function fileTurn(pageId, text) {
 function turnPage(pageId, text) {
   const chained = chainPage(pageId, text) || fileTurn(pageId, text);
   if (chained) return chained;
-  if (text === '下.页' || text === '下页') return listNext.get(pageId) || '';
-  if (text === '上.页' || text === '上页' || text === '上一页') return listPrev.get(pageId) || '';
+  if (text === '下.页' || text === '下页') return listNext.get(pageId) || silverNext.get(pageId) || '';
+  if (text === '上.页' || text === '上页' || text === '上一页') return listPrev.get(pageId) || silverPrev.get(pageId) || '';
   if (text === '首页') {
     let cur = pageId;
     const seen = new Set();
     while (listPrev.has(cur) && !seen.has(cur)) {
       seen.add(cur);
       cur = listPrev.get(cur);
+    }
+    if (cur === pageId) {
+      while (silverPrev.has(cur) && !seen.has(cur)) {
+        seen.add(cur);
+        cur = silverPrev.get(cur);
+      }
     }
     const span = listSpanBy.get(cur);
     if (cur !== pageId && span && span.first === 1) return cur;
@@ -462,6 +505,12 @@ function turnPage(pageId, text) {
     while (listNext.has(cur) && !seen.has(cur)) {
       seen.add(cur);
       cur = listNext.get(cur);
+    }
+    if (cur === pageId) {
+      while (silverNext.has(cur) && !seen.has(cur)) {
+        seen.add(cur);
+        cur = silverNext.get(cur);
+      }
     }
     return cur !== pageId ? cur : '';
   }
@@ -1143,6 +1192,18 @@ function routePlayer(session, hit) {
     if (dest) return dest.id;
   }
   if (text === '状态' || text === '我的状态') return statusId;
+  if (text === '领取' || text === '【领取】') {
+    const edge = hit.index >= 0 ? (edges[hit.pageId + ':' + hit.index] || '') : '';
+    if (!(edge && pages[edge])) {
+      let html = '';
+      try { html = readPage(hit.pageId); } catch (e) { html = ''; }
+      const ctx = aroundLink(html, hit.index);
+      const dest = claimTarget(player, (ctx && ctx.before) || '');
+      if (dest === 'stay') return hit.pageId;
+      if (dest && pages[dest]) return dest;
+      return hit.pageId;
+    }
+  }
   if (text === '返回列表' && hit.pageId === 'buy-now' && player.buy && player.buy.from && pages[player.buy.from]) {
     return player.buy.from;
   }
@@ -1267,7 +1328,16 @@ function routePlayer(session, hit) {
     }
     return hit.pageId;
   }
-  if (text === '卖东西' || text === '返回列表') return 'sell';
+  if (text === '卖东西') {
+    const recorded = ensureCraft('quest-pages/q805-杂货_卖东西_卖东西.html');
+    if (recorded) return recorded;
+    return 'sell';
+  }
+  if (text === '香客' || text === '张果老(开封传送)' || text === '李白(国家传送)') {
+    const talked = bestTalk(text);
+    if (talked) return talked;
+  }
+  if (text === '返回列表') return 'sell';
   if (text === '睡觉（10万银两）') {
     if ((player.silver || 0) < 100000 && sleepPoorId) return sleepPoorId;
     return '';
@@ -1317,13 +1387,15 @@ function routePlayer(session, hit) {
         return hit.pageId;
       }
     }
-    if (text === '领取' || text === '【领取】') {
-      let html = '';
-      try { html = readPage(hit.pageId); } catch (e) { html = ''; }
-      const ctx = aroundLink(html, hit.index);
-      const dest = claimTarget(player, (ctx && ctx.before) || '');
-      if (dest === 'stay') return hit.pageId;
-      if (dest && pages[dest]) return dest;
+    if (tpByLabel.has(text)) {
+      const tp = tpByLabel.get(text);
+      if (tp.cost && (player.silver || 0) < tp.cost) return hit.pageId;
+      if (tp.cost) player.silver -= tp.cost;
+      if (tp.loc) {
+        player.fighting = '';
+        player.loc = tp.loc;
+      }
+      return tp.id;
     }
     if (text === '不再提示！') {
       player.noHint = true;
@@ -1645,6 +1717,15 @@ function npcPage(player, text, hit) {
     return relPage('quest-pages/q075-船夫_船夫_传送_.html');
   }
   if (text === '继续' && hit && hit.pageId) {
+    const relNow = (pages[hit.pageId] && pages[hit.pageId].rel) || '';
+    if (relNow.indexOf('q689-如意特权') >= 0) {
+      const vipScene = relPage('quest-pages/q690-vip冲级区场景_返回游戏.html');
+      if (vipScene) {
+        player.loc = 'vip练级专区';
+        player.fighting = '';
+        return vipScene;
+      }
+    }
     let cur = '';
     try { cur = readPage(hit.pageId); } catch (e) { cur = ''; }
     if (cur.includes('你是说这个吗')) return relPage('quest-pages/q078-船夫对话_继续.html');
@@ -1816,10 +1897,41 @@ function buildTalkIndex() {
   talkFile.set(talkKey('返回小兰'), 'q012-小兰后_返回小兰.html');
   talkFile.set('镖头', 'q410-总镖头萧升_总镖头萧升.html');
   talkFile.set('小兰', 'q009-s02-小兰.html');
+  talkFile.set('香客', 'q307-香客_香客.html');
+  talkFile.set(talkKey('张果老(开封传送)'), 'q543-张果老菜单_返回张果老_开封传送_.html');
+  talkFile.set(talkKey('李白(国家传送)'), 'q780-李白传送_李白.html');
 }
 
 function squashName(s) {
   return String(s || '').replace(/&nbsp;|&#160;/g, '').replace(/\s+/g, '').replace(/[【】〖〗]/g, '');
+}
+
+function loadTeleports() {
+  const rows = [
+    ['月宫（免费）', 'quest-pages/q941-传送月宫_月宫_免费_.html'],
+    ['高家庄（100两）', 'quest-pages/q824-传高家庄_高家庄_100两_.html'],
+    ['东海渔村（100两）', 'quest-pages/q746-传送东海渔村_东海渔村_100两_.html'],
+    ['大小雁塔（100两）', 'quest-pages/q819-传大小雁塔_大小雁塔_100两_.html'],
+    ['关帝庙（10000两）', 'quest-pages/q975-传关帝庙_关帝庙_10000两_.html'],
+    ['龙宫（门派）', 'quest-pages/m1241-传送龙宫_龙宫_门派_.html'],
+    ['将军府（门派）', 'quest-pages/q786-传送将军府_将军府_门派_.html'],
+    ['方寸山（门派）', 'quest-pages/q797-传送方寸山_方寸山_门派_.html'],
+    ['普陀山（免费）', 'quest-pages/q1160-传送普陀山_普陀山_免费_.html'],
+    ['兵马俑阵（100两）', 'quest-pages/q937-传送兵马俑阵_兵马俑阵_100两_.html'],
+  ];
+  for (let i = 0; i < rows.length; i++) {
+    const id = ensureCraft(rows[i][1]);
+    if (!id) continue;
+    let html = '';
+    try { html = readPage(id); } catch (e) { html = ''; }
+    const costM = html.match(/银两-(\d+)/);
+    let place = (pages[id] && pages[id].loc) || '';
+    if (!place) {
+      const scene = html.match(/([^<>\s]{2,16}?)(?:\(危\))?<a\b[^>]*>\s*未接/);
+      if (scene) place = scene[1];
+    }
+    tpByLabel.set(rows[i][0], { id: id, cost: costM ? Number(costM[1]) : 0, loc: place });
+  }
 }
 
 function ensureCraft(rel) {
@@ -1910,6 +2022,7 @@ function loadFeature() {
 
 buildMobFallback();
 loadFeature();
+loadTeleports();
 
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
