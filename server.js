@@ -108,6 +108,7 @@ const mallId = findRel('quest-pages/q816-商城79_商城.html');
 const shopAllId = findRel('pages/w035-shop-全部(406).html');
 const sleepPoorId = findRel('quest-pages/q213-睡觉_10万银两_睡觉_10万银两_.html');
 const sellPrice = new Map();
+const sellFormBy = new Map();
 for (const id of Object.keys(pages)) {
   const links = (pages[id] && pages[id].links) || [];
   for (let i = 0; i < links.length; i++) {
@@ -201,6 +202,10 @@ for (const id of Object.keys(pages)) {
     const key = normLoc(alt[1]);
     if (!mapByLoc.has(key)) mapByLoc.set(key, id);
   }
+  if (html.includes('[我的物品]') && html.includes('请输入你要卖掉的数量')) {
+    const sellNamed = html.match(/\[我的物品\](?:<br\s*\/?>|\s)*([^<\n]{1,40})/i);
+    if (sellNamed && !sellFormBy.has(sellNamed[1].trim())) sellFormBy.set(sellNamed[1].trim(), id);
+  }
   if (html.includes('[我的物品]') && !html.includes('你身上有物品')) {
     const m = html.match(/\[我的物品\](?:<br\s*\/?>|\s)*([^<]{1,40})<br/i);
     if (m) itemPage.set(m[1].trim(), id);
@@ -259,8 +264,15 @@ for (const id of Object.keys(pages)) {
       }
     }
   }
-  const headM = html.match(/你身上有([^<:：]{1,20})[:：]/) || html.match(/请选择你要购买的([^<：:]{1,20})/);
-  if (headM) {
+  let headName = '';
+  if (/请选择你要卖掉的物品/.test(html)) headName = '卖掉的物品';
+  else {
+    const bagHead = html.match(/你身上有(?!银两)([^<:：]{1,20})[:：]/);
+    const buyHead = html.match(/请选择你要购买的([^<：:]{1,20})/);
+    if (bagHead) headName = bagHead[1].replace(/\s+/g, '');
+    else if (buyHead) headName = buyHead[1].replace(/\s+/g, '');
+  }
+  if (headName) {
     const nums = [];
     const numRe = />(?:\[重\])?(\d+)\./g;
     let nm;
@@ -268,7 +280,7 @@ for (const id of Object.keys(pages)) {
     if (nums.length) {
       const silverM = html.match(/银两:([^<两\n]{1,20})两/);
       listSpanBy.set(id, {
-        head: headM[1].replace(/\s+/g, ''),
+        head: headName,
         first: nums[0],
         last: nums[nums.length - 1],
         silver: silverM ? silverM[1].replace(/\s+/g, '') : '',
@@ -396,6 +408,49 @@ for (const rows of silverGroups.values()) {
     if (p && !listPrev.has(row.id)) silverPrev.set(row.id, p);
   }
 }
+function parseSilver(s) {
+  const m = String(s || '').match(/^(?:(\d+)万)?(\d+)$/);
+  if (!m) return null;
+  return (m[1] ? Number(m[1]) * 10000 : 0) + Number(m[2]);
+}
+const nearNext = new Map();
+const nearPrev = new Map();
+const spanRows = [];
+for (const [id, span] of listSpanBy) {
+  const rel = (pages[id] && pages[id].rel) || '';
+  if (/-p\d+\.html$/.test(rel)) continue;
+  const v = parseSilver(span.silver);
+  if (v == null || !span.head) continue;
+  spanRows.push({ id, head: span.head, first: span.first, last: span.last, silver: span.silver, v });
+}
+const spanCount = new Map();
+for (let i = 0; i < spanRows.length; i++) {
+  const key = spanRows[i].head + '|' + spanRows[i].silver + '|' + spanRows[i].first + '-' + spanRows[i].last;
+  spanCount.set(key, (spanCount.get(key) || 0) + 1);
+}
+function spanKey(row) {
+  return row.head + '|' + row.silver + '|' + row.first + '-' + row.last;
+}
+for (let i = 0; i < spanRows.length; i++) {
+  const row = spanRows[i];
+  if (spanCount.get(spanKey(row)) !== 1) continue;
+  if (!listNext.has(row.id) && !silverNext.has(row.id)) {
+    const sameNext = spanRows.some((x) => x.head === row.head && x.silver === row.silver && x.first === row.last + 1);
+    if (!sameNext) {
+      const nexts = spanRows.filter((x) => x.head === row.head && x.first === row.last + 1 && Math.abs(x.v - row.v) > 0 && Math.abs(x.v - row.v) <= 1500 && spanCount.get(spanKey(x)) === 1);
+      const ok = nexts.filter((d) => !spanRows.some((x) => x.head === d.head && x.silver === d.silver && x.last + 1 === d.first));
+      if (ok.length === 1) nearNext.set(row.id, ok[0].id);
+    }
+  }
+  if (!listPrev.has(row.id) && !silverPrev.has(row.id)) {
+    const samePrev = spanRows.some((x) => x.head === row.head && x.silver === row.silver && x.last + 1 === row.first);
+    if (!samePrev) {
+      const prevs = spanRows.filter((x) => x.head === row.head && x.last + 1 === row.first && Math.abs(x.v - row.v) > 0 && Math.abs(x.v - row.v) <= 1500 && spanCount.get(spanKey(x)) === 1);
+      const ok = prevs.filter((d) => !spanRows.some((x) => x.head === d.head && x.silver === d.silver && x.first === d.last + 1));
+      if (ok.length === 1) nearPrev.set(row.id, ok[0].id);
+    }
+  }
+}
 const nearMap = new Map();
 for (const [key, dirs] of exitMap) {
   const names = Object.keys(dirs);
@@ -480,8 +535,8 @@ function fileTurn(pageId, text) {
 function turnPage(pageId, text) {
   const chained = chainPage(pageId, text) || fileTurn(pageId, text);
   if (chained) return chained;
-  if (text === '下.页' || text === '下页') return listNext.get(pageId) || silverNext.get(pageId) || '';
-  if (text === '上.页' || text === '上页' || text === '上一页') return listPrev.get(pageId) || silverPrev.get(pageId) || '';
+  if (text === '下.页' || text === '下页') return listNext.get(pageId) || silverNext.get(pageId) || nearNext.get(pageId) || '';
+  if (text === '上.页' || text === '上页' || text === '上一页') return listPrev.get(pageId) || silverPrev.get(pageId) || nearPrev.get(pageId) || '';
   if (text === '首页') {
     let cur = pageId;
     const seen = new Set();
@@ -1345,6 +1400,8 @@ function routePlayer(session, hit) {
   const sold = String(text).match(/^(?:\d+\.)(.+)\((\d+)两x\d+\)$/);
   if (sold && sellPrice.has(sold[1])) {
     const name = sold[1];
+    const formId = sellFormBy.get(name);
+    if (formId && pages[formId]) return formId;
     const unit = sellPrice.get(name);
     const n = (player.items && player.items[name]) || 0;
     if (n > 0 && unit > 0) {
@@ -1437,6 +1494,16 @@ function routePlayer(session, hit) {
       }
     }
     if (articleOf.has(text)) return articleOf.get(text);
+    if (text === '挂出销售') {
+      let detail = '';
+      try { detail = readPage(hit.pageId); } catch (e) { detail = ''; }
+      const named = detail.match(/\[我的物品\](?:<br\s*\/?>|\s)*([^<\n]{1,40})/i);
+      const stallName = named ? named[1].trim() : '';
+      if (stallName) {
+        player.stall = { name: stallName, from: hit.pageId };
+        return 'stall-form';
+      }
+    }
   }
   if (!CAST_PAGE[text] && text.indexOf('攻击') !== 0 && text.length <= 16 && !/^(上|下|左|右)/.test(text) && !/[:：]/.test(text)) {
     let edgeIsFight = false;
@@ -1462,6 +1529,10 @@ function routePlayer(session, hit) {
         return fallback;
       }
     }
+  }
+  if (text === '家将') {
+    const meet = relPage('quest-pages/q792-主线对话_家将.html');
+    if (meet) return meet;
   }
   if (playerSeen.has(text)) return playerCardId(text);
   const npc = npcPage(player, text, hit);
@@ -1740,6 +1811,10 @@ function npcPage(player, text, hit) {
     const follow = world.continueFrom(player, hit.pageId, cur);
     if (follow && follow !== hit.pageId) return follow;
   }
+  if (text === '【副本材料兑换处】') {
+    const desk = ensureCraft('quest-pages/q938-副本材料兑换_副本材料兑换处.html');
+    if (desk) return desk;
+  }
   const later = world.nextTalk(player, text);
   if (later) return later;
   return '';
@@ -1855,6 +1930,8 @@ publishPage('cast-grass', wrapBody('你使用了拔草<br>\n攻击多个目标�
 publishPage('pet-forge', wrapBody('这里可以对宠物装备部位进行强化！<br>\n<a href="gCmd.do?cmd=hold">【宠物武器强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物衣服强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物头盔强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物鞋子强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物佩戴强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物首饰强化】</a><br>\n============<br>\n务必将宠物放出后再强化！<br>\n否则可能会只扣材料，不加属性！<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>\n<a href="gCmd.do?cmd=hold">返回场景</a><br>'));
 publishPage('sell', wrapBody('请选择你要卖掉的物品：<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 publishPage('sell-done', wrapBody('返回列表<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+publishPage('stall-form', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+publishPage('stall-done', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 publishPage('hotkeys', hotkeyHtml(null));
 publishPage('hotkey-pick', hotkeyPickHtml(null));
 publishPage('buy-now', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
@@ -2170,7 +2247,12 @@ function assignCmds(html, pageId, session) {
   });
   out = out.replace(/<form\b([^>]*)\baction=(["'])([\s\S]*?)\2/gi, (full, attrs, q) => {
     const cmd = fresh(session);
-    const form = /^r0[0-3]$/.test(pageId) ? 'register' : (/name="kw"/i.test(html) ? 'search' : (/name="count"/i.test(html) ? 'buy' : 'closed'));
+    let form = 'closed';
+    if (/^r0[0-3]$/.test(pageId)) form = 'register';
+    else if (/name="price"/i.test(html)) form = 'price';
+    else if (/name="kw"/i.test(html)) form = 'search';
+    else if (/name="count"/i.test(html) && /请输入你要卖掉的数量/.test(html)) form = 'sellcount';
+    else if (/name="count"/i.test(html)) form = 'buy';
     session.cmds.set(cmd, { kind: 'form', form, text: form === 'register' ? '注册' : '', pageId });
     const action = 'action=' + q + 'gCmd.do?cmd=' + cmd + '&amp;sid=' + session.sid + '&amp;gid=' + GID + q;
     return '<form' + attrs + action;
@@ -2214,6 +2296,37 @@ function sellDoneHtml(player) {
     game.esc(player.sellNote || '') + '<br>\n' +
     '你身上有银两:' + (player.silver || 0) + '两<br>\n' +
     '负重:' + (player.carry || 0) + '/' + (player.carryMax || 21000) + '<br>\n' +
+    '<a href="gCmd.do?cmd=hold">返回列表</a><br>\n' +
+    '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'
+  );
+}
+
+function stallFormHtml(player) {
+  const stall = (player && player.stall) || { name: '' };
+  const unit = sellPrice.get(stall.name) || 0;
+  const priceLine = unit
+    ? '请输入' + game.esc(stall.name) + '的销售价格(原价' + unit + '两银两)：<br>'
+    : '请输入' + game.esc(stall.name) + '的销售价格：<br>';
+  const value = unit ? ' value="' + unit + '"' : '';
+  return wrapBody(
+    priceLine + '\n' +
+    '<form action="gCmd.do?cmd=hold" method="post">\n' +
+    '价格:<input name="price" type="text"' + value + ' maxlength="13"><br>\n' +
+    '<input name="submit" type="submit" title="挂出销售" value="挂出销售">\n' +
+    '</form><br>\n' +
+    '<a href="gCmd.do?cmd=hold">返回上级</a><br>\n' +
+    '<a href="gCmd.do?cmd=hold">返回列表</a><br>\n' +
+    '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'
+  );
+}
+
+function stallDoneHtml(player) {
+  const stall = (player && player.stall) || { name: '', price: '' };
+  return wrapBody(
+    '已把' + game.esc(stall.name) + '挂牌销售列表，销售价格为' + game.esc(String(stall.price || '')) + '两银两<br>\n' +
+    '<a href="gCmd.do?cmd=hold">挂牌物品列表</a><br>\n' +
+    '----------<br>\n' +
+    '<a href="gCmd.do?cmd=hold">返回上级</a><br>\n' +
     '<a href="gCmd.do?cmd=hold">返回列表</a><br>\n' +
     '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'
   );
@@ -2300,6 +2413,8 @@ function render(session, pageId, banner) {
   if (pageId.indexOf('board-') === 0) publishPage(pageId, boardHtml(pageId.slice(6)));
   if (pageId === 'sell' && session.player) publishPage('sell', sellListHtml(session.player));
   if (pageId === 'sell-done' && session.player) publishPage('sell-done', sellDoneHtml(session.player));
+  if (pageId === 'stall-form' && session.player) publishPage('stall-form', stallFormHtml(session.player));
+  if (pageId === 'stall-done' && session.player) publishPage('stall-done', stallDoneHtml(session.player));
   if (pageId === 'hotkeys') publishPage('hotkeys', hotkeyHtml(session.player));
   if (pageId === 'hotkey-pick') publishPage('hotkey-pick', hotkeyPickHtml(session.player));
   if (pageId.indexOf('bag-') === 0 && session.player) publishPage(pageId, bagTabHtml(session.player, pageId.slice(4)));
@@ -2878,6 +2993,45 @@ function handle(req, res, raw) {
       }
       session.player.bagQuery = kw;
       send(res, 200, 'text/html; charset=UTF-8', show(session, 'bag-find', null, '物品搜索'), session);
+      return;
+    }
+    if (hit.form === 'price' && req.method === 'POST' && session.player) {
+      const price = decodeText(new URLSearchParams(raw).get('price') || '').replace(/[^\d]/g, '');
+      let here = '';
+      try { here = readPage(hit.pageId); } catch (e) { here = ''; }
+      let stallName = (session.player.stall && session.player.stall.name) || '';
+      if (!stallName) {
+        const named = here.match(/请输入([^<（(]{1,40})的销售价格/);
+        if (named) stallName = named[1].trim();
+      }
+      if (!stallName || !price) {
+        send(res, 200, 'text/html; charset=UTF-8', show(session, hit.pageId || session.page), session);
+        return;
+      }
+      const from = (session.player.stall && session.player.stall.from) || hit.pageId;
+      session.player.stall = { name: stallName, price: price, from: from };
+      send(res, 200, 'text/html; charset=UTF-8', show(session, 'stall-done', null, '挂出销售'), session);
+      return;
+    }
+    if (hit.form === 'sellcount' && req.method === 'POST' && session.player) {
+      const n = Math.floor(Number(decodeText(new URLSearchParams(raw).get('count') || '')) || 0);
+      let here = '';
+      try { here = readPage(hit.pageId); } catch (e) { here = ''; }
+      const named = here.match(/\[我的物品\](?:<br\s*\/?>|\s)*([^<\n]{1,40})/i);
+      const sellName = named ? named[1].trim() : '';
+      const unit = sellPrice.get(sellName) || 0;
+      const owned = (session.player.items && session.player.items[sellName]) || 0;
+      if (!sellName || !unit || n < 1 || n > owned) {
+        send(res, 200, 'text/html; charset=UTF-8', show(session, hit.pageId || session.page), session);
+        return;
+      }
+      const gross = unit * n;
+      const pay = Math.floor(gross / 10);
+      session.player.items[sellName] = owned - n;
+      if (session.player.items[sellName] <= 0) delete session.player.items[sellName];
+      session.player.silver = (session.player.silver || 0) + pay;
+      session.player.sellNote = '你卖掉了' + sellName + 'x' + n + '，物品原价值' + gross + '两银两，折价后获得了' + pay + '两银两';
+      send(res, 200, 'text/html; charset=UTF-8', show(session, 'sell-done', null, '卖掉'), session);
       return;
     }
     if (hit.form === 'buy' && req.method === 'POST' && session.player) {
