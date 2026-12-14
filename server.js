@@ -165,10 +165,24 @@ let chengId = '';
 let qinId = '';
 let qinJobId = '';
 let chengJobId = '';
+let chengLaterId = '';
+const westJobIds = [];
+let westAppleAt = -1;
 const featureGoto = new Map();
 const mobFallback = new Map();
 const listSpanBy = new Map();
 const talkFile = new Map();
+const charPage = new Map();
+const CHAR_BAN = new Set([
+  '物品', '任务', '状态', '技能', '装备', '宠物', '国家', '聊天', '商城', '队伍', '排行', '功能',
+  '修炼', '福利', '娱乐', '攻略', '宝宝', '天赋', '拍卖', '好友', '住宅', '攻城', '腾云', '刷新',
+  '继续', '返回', '关闭', '确定', '购买', '查看', '使用', '修改', '重置', '活动', '角色', '法术',
+  '武功', '奇门', '公共', '个人', '玩家', '设置', '拜师', '捕捉', '废除', '私聊', '普攻', '快捷',
+  '买东西', '卖东西', '宠物装备强化处', '返回战斗', '返回城镇', '返回游戏', '返回场景', '返回列表',
+  '返回上一级', '返回物品列表', '返回任务列表', '创建国家', '加入国家', '桂树', '枫树', '雪莲',
+  '物品上锁', '丢弃', '丢弃全部', '短剑', '鱼巾', '破皮靴', '木筏', '石碑', '沙袋', '金钟',
+  '设为默认', '撤消默认', '自创新技能', '查看被动心法', '挂牌物品列表', '废除', '存取物品',
+]);
 const tpByLabel = new Map();
 
 for (const id of Object.keys(pages)) {
@@ -1290,9 +1304,28 @@ function routePlayer(session, hit) {
   if (text === '成就' && achieveId) return achieveId;
   if (text === '如意特权大使' && vipNpcId) return vipNpcId;
   if ((text === '【转职-将军府大将军】' || text === '【转职】将军府大将军') && qinJobId) return qinJobId;
-  if (text === '【转职-一路向西】' && chengJobId) return chengJobId;
+  if (text === '【转职-一路向西】' && westJobIds.length) {
+    const flags = player.flags || (player.flags = {});
+    const step = flags.westStep || 0;
+    const idx = Math.min(step, westJobIds.length - 1);
+    if (idx === westAppleAt && !flags.westApple) {
+      flags.westApple = true;
+      const items = player.items || (player.items = {});
+      items['红苹果'] = (items['红苹果'] || 0) + 1;
+    }
+    if (step < westJobIds.length - 1) flags.westStep = step + 1;
+    return westJobIds[idx];
+  }
   if (text.indexOf('攻击') !== 0 && text.indexOf('秦琼') >= 0 && text.indexOf('79') >= 0 && qinId) return qinId;
-  if (text.indexOf('程咬金') >= 0 && chengId) return chengId;
+  if (text.indexOf('攻击') !== 0 && text.indexOf('程咬金') >= 0) {
+    const flags = player.flags || (player.flags = {});
+    if (!flags.metCheng && chengId) {
+      flags.metCheng = true;
+      return chengId;
+    }
+    if (chengLaterId) return chengLaterId;
+    if (chengId) return chengId;
+  }
   if (text === '【查看已接任务】' || text === '查看已接任务') return questId;
   if (featureGoto.has(text)) return featureGoto.get(text);
   if (text === '我的装备') return equipId;
@@ -1733,6 +1766,11 @@ function routePlayer(session, hit) {
   if (!(hit.index >= 0 && edges[hit.pageId + ':' + hit.index])) {
     if (text === '普攻' || text === '快捷' || text === '快捷(宠物)' || CAST_PAGE[text]) return hit.pageId;
   }
+  const edgeNow = hit.index >= 0 ? (edges[hit.pageId + ':' + hit.index] || '') : '';
+  if (!(edgeNow && pages[edgeNow])) {
+    const person = charTalk(text);
+    if (person && person !== hit.pageId) return person;
+  }
   return '';
 }
 
@@ -1979,6 +2017,92 @@ function buildTalkIndex() {
   talkFile.set(talkKey('李白(国家传送)'), 'q780-李白传送_李白.html');
 }
 
+function charCore(text) {
+  const s = String(text || '').replace(/&nbsp;|&#160;/g, '').trim();
+  if (!s || s.length > 24) return '';
+  if (/^\d+\./.test(s) || /两/.test(s) || /[:：]/.test(s)) return '';
+  if (/^(上|下|左|右)/.test(s)) return '';
+  if (/\d{4,}/.test(s)) return '';
+  if (/^(攻击|进入|购买|兑换|领取|查看|使用|丢弃|去|往)/.test(s)) return '';
+  const core = squashName(s).replace(/[（）()☆]/g, '');
+  if (!/^(?:返回)?[\u4e00-\u9fff]{2,12}$/.test(core)) return '';
+  if (/页$/.test(core) || CHAR_BAN.has(core)) return '';
+  return core;
+}
+
+function charTalk(text) {
+  const core = charCore(text);
+  if (!core) return '';
+  const keys = [core];
+  if (core.indexOf('每日') === 0 && core.length > 4) keys.push(core.slice(2));
+  for (let i = 0; i < keys.length; i++) {
+    const rel = charPage.get(keys[i]);
+    if (rel) return ensureCraft(rel) || '';
+  }
+  return '';
+}
+
+function buildCharIndex() {
+  const roots = [
+    ['/workspace/wap-replica/craft/quest-pages', 'quest-pages'],
+    ['/workspace/wap-replica/craft/pages', 'pages'],
+  ];
+  const groups = new Map();
+  for (let r = 0; r < roots.length; r++) {
+    const dir = roots[r][0];
+    const relRoot = roots[r][1];
+    if (!fs.existsSync(dir)) continue;
+    const names = fs.readdirSync(dir);
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      if (!name.endsWith('.html') || name.indexOf('走_') >= 0) continue;
+      const runs = name.replace(/\.html$/, '').match(/[\u4e00-\u9fff]{2,12}/g) || [];
+      const seen = new Set();
+      for (let k = 0; k < runs.length; k++) {
+        if (seen.has(runs[k]) || CHAR_BAN.has(runs[k])) continue;
+        if (/^(详情|支线|每日|对话|主线|结果|战斗|传送|未接|领取|兑换|返回|继续|攻击|使用|购买|物品|状态|任务)$/.test(runs[k])) continue;
+        seen.add(runs[k]);
+        if (!groups.has(runs[k])) groups.set(runs[k], []);
+        groups.get(runs[k]).push({ rel: relRoot + '/' + name, name: name });
+      }
+    }
+  }
+  for (const [core, rows] of groups) {
+    let best = null;
+    let bestScore = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      let html = '';
+      try { html = fs.readFileSync(path.join('/workspace/wap-replica/craft', row.rel), 'utf8'); } catch (e) { continue; }
+      const tail = core.replace(/^老板娘|^老板/, '');
+      const speaker = html.indexOf(core + '：') >= 0 || html.indexOf(core + ':') >= 0
+        || (tail !== core && tail.length >= 2 && (html.indexOf(tail + '：') >= 0 || html.indexOf(tail + ':') >= 0));
+      const fight = html.indexOf('HP:') >= 0 && html.indexOf('普攻') >= 0;
+      const item = html.indexOf('[我的物品]') >= 0;
+      const scene = html.indexOf('请选择出口') >= 0 && !speaker;
+      if (fight || item || scene || html.indexOf('你装备了') >= 0) continue;
+      const menu = /F_(功能|状态|商城|排行|聊天|天赋|修炼|攻城|福利|娱乐)_/.test(row.name);
+      if (menu && !speaker) continue;
+      const runs = row.name.match(/[\u4e00-\u9fff]{2,12}/g) || [];
+      const last = runs.length ? runs[runs.length - 1] : '';
+      let score = 0;
+      if (speaker && (html.indexOf(core + '：') >= 0 || html.indexOf(core + ':') >= 0)) score += 100;
+      else if (speaker) score += 70;
+      if (row.name.indexOf('G_' + core + '_') >= 0) score += 55;
+      else if (row.name.indexOf('G_') >= 0 && last === core) score += 40;
+      if (last === core && /：|:/.test(html) && !menu) score += 40;
+      if (/^f\d+-/.test(row.name)) score -= 30;
+      if (/买东西_|_详情|_交/.test(row.name)) score -= 15;
+      if (score <= 0) continue;
+      if (!best || score > bestScore || (score === bestScore && row.name < best.name)) {
+        best = row;
+        bestScore = score;
+      }
+    }
+    if (best) charPage.set(core, best.rel);
+  }
+}
+
 function squashName(s) {
   return String(s || '').replace(/&nbsp;|&#160;/g, '').replace(/\s+/g, '').replace(/[【】〖〗]/g, '');
 }
@@ -2081,7 +2205,22 @@ function loadFeature() {
   qinId = ensureCraft('quest-pages/q1704-秦琼79转职查_秦琼.html');
   qinJobId = ensureCraft('quest-pages/q1705-秦琼转职大将军页_转职_将军府大将军_.html');
   chengJobId = ensureCraft('quest-pages/q1709-转职一路向西_转职_一路向西_.html');
+  chengLaterId = ensureCraft('quest-pages/q1714-程咬金继续_程咬金.html') || chengId;
+  const westRels = [
+    'quest-pages/q1709-转职一路向西_转职_一路向西_.html',
+    'quest-pages/q1713-程咬金转职下一步_转职_一路向西_.html',
+    'quest-pages/q1715-程咬金转职继续页_转职_一路向西_.html',
+    'quest-pages/q1718-程咬金转职继续页_转职_一路向西_.html',
+    'quest-pages/q1720-程咬金转职继续页_转职_一路向西_.html',
+  ];
+  for (let w = 0; w < westRels.length; w++) {
+    const wid = ensureCraft(westRels[w]);
+    if (wid && westJobIds.indexOf(wid) < 0) westJobIds.push(wid);
+  }
+  const appleId = ensureCraft('quest-pages/q1718-程咬金转职继续页_转职_一路向西_.html');
+  westAppleAt = appleId ? westJobIds.indexOf(appleId) : -1;
   buildTalkIndex();
+  buildCharIndex();
   const cards = [
     'q1661-F_聊天_查看最近玩家_胜天半子__胜天半子_.html',
     'q1658-F_聊天_查看最近玩家_南禮士路__南禮士路_.html',
@@ -3199,7 +3338,10 @@ if (dumpFile) {
     qin: !!qinId,
     qinJob: !!qinJobId,
     chengJob: !!chengJobId,
+    westSteps: westJobIds.length,
     talks: [...talkFile.keys()],
+    chars: [...charPage.keys()],
+    charMap: Object.fromEntries(charPage),
     achieve: !!achieveId,
     features: features,
     who: who,

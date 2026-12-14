@@ -1,11 +1,11 @@
 # 暂未开放
 
-这一轮少了 36 条（原先 2472 条，现在 2436 条）。
-翻页少了 2 条，场景和活动人物少了 10 条，怪物少了 8 条，背包和拍卖少了 16 条，快速进行任务和空链接少了 0 条。
+这一轮少了 149 条（原先 2436 条，现在 2287 条）。
+人物对话少了 149 条，翻页少了 0 条，上锁丢弃加入国家和快速进行任务少了 0 条，蟹将和雕像少了 0 条，转职少了 0 条。
 
 这些链接在录下的页面里没有对应的结果。页面上仍保持原来的文字，点开后显示「该功能暂未开放」。标了「未录到」的，是这一轮按名字找过录到的页面，一页都没有。
 
-共 2436 条。
+共 2287 条。
 
 - (空文字) — pages/w052-guojia-1.html — cmd=660
 - (空文字) — pages/w057-lt-wanjia-recent.html — cmd=6cd
@@ -81,14 +81,14 @@
 - 【大聪明】 — pages/w110-gj-7.html — cmd=eca — 未录到
 - 【大聪明】 — pages/w110-gj-7.html — cmd=ecb — 未录到
 - 【大聪明】 — pages/w110-gj-8.html — cmd=ee1 — 未录到
-- 【大师兄迷丶的雕像】 — quest-pages/f1117-方寸怪_大富翁轮盘.html — cmd=32379
-- 【大师兄迷丶的雕像】 — quest-pages/m1047-走_左_甬道.html — cmd=15480
-- 【大师兄迷丶的雕像】 — quest-pages/m1155-回城_快速回城.html — cmd=185fc
-- 【大师兄迷丶的雕像】 — quest-pages/m151-走_上_十字街头.html — cmd=4c9e
-- 【大师兄迷丶的雕像】 — quest-pages/m517-走_右_十字街头.html — cmd=7e92
-- 【大师兄迷丶的雕像】 — quest-pages/q696-vip返回城镇_返回城镇.html — cmd=26d6a
-- 【大师兄迷丶的雕像】 — quest-pages/q744-死后返回游戏_返回游戏.html — cmd=2bf7e
-- 【大师兄迷丶的雕像】 — quest-pages/q750-快速传送_快速传送_新手训练员.html — cmd=2c633
+- 【大师兄迷丶的雕像】 — quest-pages/f1117-方寸怪_大富翁轮盘.html — cmd=32379 — 未录到
+- 【大师兄迷丶的雕像】 — quest-pages/m1047-走_左_甬道.html — cmd=15480 — 未录到
+- 【大师兄迷丶的雕像】 — quest-pages/m1155-回城_快速回城.html — cmd=185fc — 未录到
+- 【大师兄迷丶的雕像】 — quest-pages/m151-走_上_十字街头.html — cmd=4c9e — 未录到
+- 【大师兄迷丶的雕像】 — quest-pages/m517-走_右_十字街头.html — cmd=7e92 — 未录到
+- 【大师兄迷丶的雕像】 — quest-pages/q696-vip返回城镇_返回城镇.html — cmd=26d6a — 未录到
+- 【大师兄迷丶的雕像】 — quest-pages/q744-死后返回游戏_返回游戏.html — cmd=2bf7e — 未录到
+- 【大师兄迷丶的雕像】 — quest-pages/q750-快速传送_快速传送_新手训练员.html — cmd=2c633 — 未录到
 - 【大唐帝王宫】 — quest-pages/m193-走_上_太极殿.html — cmd=52d5
 - 【东海龙王宫】 — quest-pages/m1316-走_右_龙宫正殿.html — cmd=1d401
 - 【洞天福地】第二层（2万两） — quest-pages/q939-多宝道人_多宝道人.html — cmd=347df
@@ -160,64 +160,14 @@
 - 【轮回石】（轮回幻境） — quest-pages/m172-走_下_青龙大街.html — cmd=4fb1
 - 【轮回石】（轮回幻境） — quest-pages/m812-走_左_青龙大街.html — cmd=132cf
 - 【轮回石】（轮回幻境） — quest-pages/q760-回长安_快速传送_新手训练员.html — cmd=2cea7
-- 【每日】城南荒野征服者 — quest-pages/q368-未接支线34级_未接.html — cmd=12f71
-- 【每日】城南荒野征服者 — quest-pages/q450-未接每日_每日.html — cmd=17020
-- 【每日】城南荒野征服者 — quest-pages/q531-未接每日_每日.html — cmd=1afa4
-- 【每日】城南荒野征服者 — quest-pages/q619-新手训练员_新手训练员.html — cmd=22189
-- 【每日】城南荒野征服者 — quest-pages/q708-未接50级每日_每日.html — cmd=295a8
-- 【每日】城南荒野征服者 — quest-pages/q723-新手训练员50级_新手训练员.html — cmd=29eb1
-- 【每日】大闹蟠桃园 — quest-pages/q531-未接每日_每日.html — cmd=1afa2
-- 【每日】大闹蟠桃园 — quest-pages/q723-新手训练员50级_新手训练员.html — cmd=29eaf
-- 【每日】大闹蟠桃园 — quest-pages/q727-交挑战城南荒野_新手训练员.html — cmd=2b245
-- 【每日】大闹蟠桃园 — quest-pages/q738-交征服者_新手训练员.html — cmd=2b77f
-- 【每日】调查兵马俑 — quest-pages/q531-未接每日_每日.html — cmd=1afa1
-- 【每日】洞天福地冒险 — quest-pages/q939-多宝道人_多宝道人.html — cmd=347da
-- 【每日】洞天福地冒险 — quest-pages/q967-未接79d_每日_每日.html — cmd=386c5
 - 【每日】恶魔狂人 — quest-pages/q967-未接79d_每日_每日.html — cmd=386c3
-- 【每日】恶魔挑战者 — quest-pages/q727-交挑战城南荒野_新手训练员.html — cmd=2b244
-- 【每日】恶魔挑战者 — quest-pages/q738-交征服者_新手训练员.html — cmd=2b77e
 - 【每日】恶魔征服者 — quest-pages/q967-未接79d_每日_每日.html — cmd=386c4
-- 【每日】疯狂梅花鹿 — quest-pages/q450-未接每日_每日.html — cmd=17026
-- 【每日】疯狂梅花鹿 — quest-pages/q531-未接每日_每日.html — cmd=1afaa
-- 【每日】黑狗烦心 — quest-pages/q368-未接支线34级_未接.html — cmd=12f74
-- 【每日】黑狗烦心 — quest-pages/q450-未接每日_每日.html — cmd=17024
-- 【每日】黑狗烦心 — quest-pages/q531-未接每日_每日.html — cmd=1afa8
-- 【每日】昆仑山除妖 — quest-pages/f1041-必死战_攻击.html — cmd=2e464
-- 【每日】昆仑山除妖 — quest-pages/q450-未接每日_每日.html — cmd=17025
-- 【每日】昆仑山除妖 — quest-pages/q531-未接每日_每日.html — cmd=1afa9
-- 【每日】昆仑山除妖 — quest-pages/q616-吴刚_吴刚.html — cmd=2210e
-- 【每日】昆仑山除妖 — quest-pages/q708-未接50级每日_每日.html — cmd=295aa
-- 【每日】昆仑山除妖 — quest-pages/q967-未接79d_每日_每日.html — cmd=386c7
-- 【每日】清理老鼠 — quest-pages/q368-未接支线34级_未接.html — cmd=12f72
-- 【每日】清理老鼠 — quest-pages/q450-未接每日_每日.html — cmd=17022
-- 【每日】清理老鼠 — quest-pages/q531-未接每日_每日.html — cmd=1afa6
-- 【每日】清理老鼠 — quest-pages/q557-董朴升_董朴升.html — cmd=1ed79
 - 【每日】区域boos挑战狂人 — quest-pages/q450-未接每日_每日.html — cmd=17021
 - 【每日】区域boos挑战狂人 — quest-pages/q531-未接每日_每日.html — cmd=1afa5
 - 【每日】区域boos挑战狂人 — quest-pages/q708-未接50级每日_每日.html — cmd=295a9
 - 【每日】区域boss挑战狂人 — quest-pages/q619-新手训练员_新手训练员.html — cmd=2218a
 - 【每日】区域boss挑战狂人 — quest-pages/q723-新手训练员50级_新手训练员.html — cmd=29eb2
 - 【每日】区域boss挑战狂人 — quest-pages/q738-交征服者_新手训练员.html — cmd=2b782
-- 【每日】挑战城南荒野 — quest-pages/q368-未接支线34级_未接.html — cmd=12f70
-- 【每日】挑战城南荒野 — quest-pages/q450-未接每日_每日.html — cmd=1701f
-- 【每日】挑战城南荒野 — quest-pages/q531-未接每日_每日.html — cmd=1afa3
-- 【每日】挑战城南荒野 — quest-pages/q619-新手训练员_新手训练员.html — cmd=22188
-- 【每日】挑战城南荒野 — quest-pages/q723-新手训练员50级_新手训练员.html — cmd=29eb0
-- 【每日】挑战城南荒野 — quest-pages/q738-交征服者_新手训练员.html — cmd=2b780
-- 【每日】通缉兵马俑 — quest-pages/q531-未接每日_每日.html — cmd=1afa0
-- 【每日】偷米贼 — quest-pages/q368-未接支线34级_未接.html — cmd=12f73
-- 【每日】偷米贼 — quest-pages/q450-未接每日_每日.html — cmd=17023
-- 【每日】偷米贼 — quest-pages/q531-未接每日_每日.html — cmd=1afa7
-- 【每日】新的斧头 — quest-pages/q531-未接每日_每日.html — cmd=1afab
-- 【每日】新的斧头 — quest-pages/q613-吴刚_吴刚.html — cmd=22097
-- 【每日】再探洞天福地 — quest-pages/q939-多宝道人_多宝道人.html — cmd=347db
-- 【每日】再探洞天福地 — quest-pages/q967-未接79d_每日_每日.html — cmd=386c6
-- 【每日】朱紫国荆棘岭除妖 — quest-pages/q179-未接每日_每日.html — cmd=aff1
-- 【每日】朱紫国荆棘岭除妖 — quest-pages/q368-未接支线34级_未接.html — cmd=12f75
-- 【每日】朱紫国荆棘岭除妖 — quest-pages/q450-未接每日_每日.html — cmd=17027
-- 【每日】朱紫国荆棘岭除妖 — quest-pages/q531-未接每日_每日.html — cmd=1afac
-- 【每日】朱紫国荆棘岭除妖 — quest-pages/q708-未接50级每日_每日.html — cmd=295ab
-- 【每日】朱紫国荆棘岭除妖 — quest-pages/q967-未接79d_每日_每日.html — cmd=386c8
 - 【门派转职篇】再梦西游门派转职详解！ — pages/w084-gl-dengji-5.html — cmd=a0b
 - 【门派转职篇】再梦西游门派转职详解！ — pages/w085-gl-wuqi-7.html — cmd=a18
 - 【门派转职篇】再梦西游门派转职详解！ — pages/w086-gl-fabao-2.html — cmd=a20
@@ -232,17 +182,17 @@
 - 【千里镜】 — quest-pages/m447-走_左_白虎大街.html — cmd=7533
 - 【千里镜】 — quest-pages/m469-走_右_白虎大街.html — cmd=7825
 - 【千里镜】 — quest-pages/m516-走_右_白虎大街.html — cmd=7e6e
-- 【强化精魄奖励兑换】 — quest-pages/m1048-走_下_朱雀大街.html — cmd=154b1 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m1368-走_下_朱雀大街.html — cmd=1e05c — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m142-朱雀_下_朱雀大街.html — cmd=4480 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m146-走_左_朱雀大街.html — cmd=4be9 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m1493-朱雀大街上_上_朱雀大街.html — cmd=34751 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m150-走_左_朱雀大街.html — cmd=4c77 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m208-走_右_朱雀大街.html — cmd=54f7 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m471-走_下_朱雀大街.html — cmd=787b — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m518-走_下_朱雀大街.html — cmd=7ec3 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m611-走_左_朱雀大街.html — cmd=a844 — 未录到
-- 【强化精魄奖励兑换】 — quest-pages/m815-走_右_朱雀大街.html — cmd=133d9 — 未录到
+- 【强化精魄奖励兑换】 — quest-pages/m1048-走_下_朱雀大街.html — cmd=154b1
+- 【强化精魄奖励兑换】 — quest-pages/m1368-走_下_朱雀大街.html — cmd=1e05c
+- 【强化精魄奖励兑换】 — quest-pages/m142-朱雀_下_朱雀大街.html — cmd=4480
+- 【强化精魄奖励兑换】 — quest-pages/m146-走_左_朱雀大街.html — cmd=4be9
+- 【强化精魄奖励兑换】 — quest-pages/m1493-朱雀大街上_上_朱雀大街.html — cmd=34751
+- 【强化精魄奖励兑换】 — quest-pages/m150-走_左_朱雀大街.html — cmd=4c77
+- 【强化精魄奖励兑换】 — quest-pages/m208-走_右_朱雀大街.html — cmd=54f7
+- 【强化精魄奖励兑换】 — quest-pages/m471-走_下_朱雀大街.html — cmd=787b
+- 【强化精魄奖励兑换】 — quest-pages/m518-走_下_朱雀大街.html — cmd=7ec3
+- 【强化精魄奖励兑换】 — quest-pages/m611-走_左_朱雀大街.html — cmd=a844
+- 【强化精魄奖励兑换】 — quest-pages/m815-走_右_朱雀大街.html — cmd=133d9
 - 【琴瑟和鸣Ⅱ】 — pages/w115-pl-zhuangbei.html — cmd=1131
 - 【青龙居】 — quest-pages/f106-必死战_攻击.html — cmd=d3e2
 - 【青龙居】 — quest-pages/f217-必死战_攻击.html — cmd=18a7d
@@ -1360,8 +1310,6 @@
 - 99.怀集国[20/20](5000000) — pages/w111-gj-list-p13.html — cmd=f8b
 - 9号掉线 — quest-pages/q746-传送东海渔村_东海渔村_100两_.html — cmd=2c02a
 - 白发老人（师门武器） — quest-pages/m322-走_右_凉亭.html — cmd=64b1
-- 白衣秀士 — quest-pages/m547-走_左_袁氏草堂.html — cmd=8299
-- 白衣秀士 — quest-pages/m776-走_左_袁氏草堂.html — cmd=11885
 - 百花缭乱(18·8517689) — pages/w052-guojia-1.html — cmd=664
 - 百猎庄.韩如虎 — quest-pages/m1062-走_左_金城郡南.html — cmd=15770
 - 百猎庄.韩如虎 — quest-pages/m487-走_左_金城郡南.html — cmd=7aa4
@@ -1391,7 +1339,6 @@
 - 背带公鸡 — quest-pages/m350-走_左_碑林.html — cmd=6851
 - 边关守将(传送) — quest-pages/m505-走_左_嘉峪关.html — cmd=7cf9
 - 边关守将 — quest-pages/m505-走_左_嘉峪关.html — cmd=7cfa
-- 鳊提督 — quest-pages/m1312-走_上_明察堂.html — cmd=1d378
 - 捕捉(1) — quest-pages/q323-快捷键1选择_普攻.html — cmd=10c5d
 - 采贝人 — quest-pages/m1263-走_左_南海之滨.html — cmd=1cd21
 - 采莲藕 — quest-pages/m1075-走_下_湖边.html — cmd=1591f
@@ -1413,7 +1360,6 @@
 - 城南荒野（100两） — quest-pages/m1372-传送龙宫_返回张果老_开封传送_.html — cmd=1e19f
 - 城战杀人榜榜首奖励 — pages/w065-gongcheng.html — cmd=87e
 - 宠宝增益 — quest-pages/q816-商城79_商城.html — cmd=3116d
-- 宠物管理员 — quest-pages/m167-走_下_相记银庄.html — cmd=4eed
 - 宠物 — pages/w072-gongneng.html — cmd=8f0
 - 抽取〖击晕书〗（【戾气结晶】x10、【如意石】x10、10亿银两） — quest-pages/q468-李捕头支线_李捕头.html — cmd=18662
 - 创建国家 — pages/w051-guojia-liebiao.html — cmd=65d — 未录到
@@ -1455,10 +1401,7 @@
 - 打孔器合成 — quest-pages/m173-走_下_兵器店.html — cmd=4fd5
 - 打扫僧 — quest-pages/m1293-走_右_斋房.html — cmd=1d0fc
 - 打手 — quest-pages/m476-走_左_三花堂.html — cmd=792f
-- 大宝 — quest-pages/m062-巢穴_上_集市.html — cmd=2f8b
-- 大宝 — quest-pages/m1443-走_上_集市.html — cmd=2c057
 - 大鼓（密道） — quest-pages/m544-走_右_鼓楼.html — cmd=822e
-- 大管家李丁 — quest-pages/m224-走_下_总管府.html — cmd=5734
 - 大海龟 — quest-pages/m1261-走_左_东海滨.html — cmd=1ccdf
 - 大海龟 — quest-pages/m1305-走_右_东海滨.html — cmd=1d285
 - 大和尚 — quest-pages/m1098-走_下_化生寺_强化_.html — cmd=1668d
@@ -1484,29 +1427,22 @@
 - 道士 — quest-pages/m1027-走_上_讲经堂.html — cmd=151ea
 - 弟子 — quest-pages/m159-走_右_长安武馆.html — cmd=4dc5
 - 巅峰商城 — quest-pages/q816-商城79_商城.html — cmd=3116e
-- 店小二 — quest-pages/f105-黑衣头领_攻击.html — cmd=cfea
-- 店小二 — quest-pages/m1094-走_下_喜福会.html — cmd=165a7
-- 店小二 — quest-pages/m145-走_左_南城客栈.html — cmd=4af4
-- 店小二 — quest-pages/m147-走_右_南城客栈.html — cmd=4c12
-- 店小二 — quest-pages/m149-走_左_南城客栈.html — cmd=4c54
-- 店小二 — quest-pages/m181-走_右_南城客栈.html — cmd=5102
-- 店小二 — quest-pages/m227-走_上_喜福会.html — cmd=579b
-- 丢弃全部 — pages/w013-item-libao.html — cmd=19e
-- 丢弃全部 — pages/w014-item-duanjian-w.html — cmd=226
-- 丢弃全部 — pages/w014-item-fantuan.html — cmd=1e6
-- 丢弃全部 — pages/w014-item-pantao.html — cmd=1b6
-- 丢弃全部 — pages/w014-item-qingjiu.html — cmd=206
-- 丢弃全部 — pages/w014-item-yujin.html — cmd=248
-- 丢弃全部 — quest-pages/q026-s03-4_回城卷x20.html — cmd=188c
-- 丢弃全部 — quest-pages/q920-晚间礼包详情_晚间礼包.html — cmd=34002
-- 丢弃 — pages/w013-item-libao.html — cmd=19d
-- 丢弃 — pages/w014-item-duanjian-w.html — cmd=225
-- 丢弃 — pages/w014-item-fantuan.html — cmd=1e5
-- 丢弃 — pages/w014-item-pantao.html — cmd=1b5
-- 丢弃 — pages/w014-item-qingjiu.html — cmd=205
-- 丢弃 — pages/w014-item-yujin.html — cmd=247
-- 丢弃 — quest-pages/q026-s03-4_回城卷x20.html — cmd=188b
-- 丢弃 — quest-pages/q920-晚间礼包详情_晚间礼包.html — cmd=34001
+- 丢弃全部 — pages/w013-item-libao.html — cmd=19e — 未录到
+- 丢弃全部 — pages/w014-item-duanjian-w.html — cmd=226 — 未录到
+- 丢弃全部 — pages/w014-item-fantuan.html — cmd=1e6 — 未录到
+- 丢弃全部 — pages/w014-item-pantao.html — cmd=1b6 — 未录到
+- 丢弃全部 — pages/w014-item-qingjiu.html — cmd=206 — 未录到
+- 丢弃全部 — pages/w014-item-yujin.html — cmd=248 — 未录到
+- 丢弃全部 — quest-pages/q026-s03-4_回城卷x20.html — cmd=188c — 未录到
+- 丢弃全部 — quest-pages/q920-晚间礼包详情_晚间礼包.html — cmd=34002 — 未录到
+- 丢弃 — pages/w013-item-libao.html — cmd=19d — 未录到
+- 丢弃 — pages/w014-item-duanjian-w.html — cmd=225 — 未录到
+- 丢弃 — pages/w014-item-fantuan.html — cmd=1e5 — 未录到
+- 丢弃 — pages/w014-item-pantao.html — cmd=1b5 — 未录到
+- 丢弃 — pages/w014-item-qingjiu.html — cmd=205 — 未录到
+- 丢弃 — pages/w014-item-yujin.html — cmd=247 — 未录到
+- 丢弃 — quest-pages/q026-s03-4_回城卷x20.html — cmd=188b — 未录到
+- 丢弃 — quest-pages/q920-晚间礼包详情_晚间礼包.html — cmd=34001 — 未录到
 - 东鹏特饮(18·6616484) — pages/w110-gj-7.html — cmd=ec6
 - 東四十條_(18·8372203) — pages/w110-gj-7.html — cmd=ec4
 - 董朴升（每日） — quest-pages/f101-必死战_攻击.html — cmd=b0f3
@@ -1533,8 +1469,6 @@
 - 发送信息 — pages/w054-lt-guojia.html — cmd=692
 - 发送信息 — pages/w054-lt-siliao.html — cmd=698
 - 法魂庇护(方寸山专属) — quest-pages/m1027-走_上_讲经堂.html — cmd=151e8
-- 法明长老 — quest-pages/m1098-走_下_化生寺_强化_.html — cmd=1668f
-- 法明长老 — quest-pages/m231-走_下_化生寺_强化_.html — cmd=582d
 - 法术 — pages/w094-open.html — cmd=a7d
 - 返回【39级转职】天监先生袁天罡 — quest-pages/q495-主线对话_39级转职_天监先生袁天罡.html — cmd=1a75f
 - 返回【转职】军师龟八斗 — quest-pages/q508-主线续_继续.html — cmd=1a960
@@ -1546,7 +1480,6 @@
 - 返回官府告示 — quest-pages/q646-主线对话_官府告示.html — cmd=23d01
 - 返回官府告示 — quest-pages/q673-交付剿灭城南野兽_官府告示.html — cmd=26198
 - 返回国家列表 — pages/w052-guojia-1.html — cmd=667
-- 返回花花公子 — quest-pages/q663-主线对话_花花公子.html — cmd=242dc
 - 返回疥顶小僧 — quest-pages/q242-继续_继续.html — cmd=cf1e
 - 返回李白(国家传送) — quest-pages/q780-李白传送_李白.html — cmd=2f7c9
 - 返回李捕头 — quest-pages/q408-李捕头续_继续.html — cmd=167aa
@@ -1577,8 +1510,6 @@
 - 返回杨中顺 — quest-pages/q157-继续_继续.html — cmd=a4aa
 - 返回迎客僧 — quest-pages/f1083-刷金砂_迎客僧.html — cmd=31591
 - 返回迎客僧 — quest-pages/f1084-刷金砂_迎客僧.html — cmd=315b8
-- 返回游侠儿 — quest-pages/q370-游侠_游侠.html — cmd=13046
-- 返回游侠儿 — quest-pages/q476-游侠儿交_游侠儿.html — cmd=18869
 - 返回渔夫海生 — quest-pages/q016-s01-渔夫海生.html — cmd=14bb
 - 返回渔夫海生 — quest-pages/q043-海生交_渔夫海生.html — cmd=2b83
 - 返回战斗 — quest-pages/f107-黑衣头领_查看.html — cmd=d4b6
@@ -1586,7 +1517,6 @@
 - 返回战斗 — quest-pages/f124-小流氓_查看.html — cmd=114b1
 - 返回战斗 — quest-pages/f150-酒客_查看.html — cmd=162d8
 - 返回张果老(开封传送) — quest-pages/q523-张果老_张果老.html — cmd=1ad45
-- 返回总镖头萧升 — quest-pages/q426-主线续_继续.html — cmd=16c17
 - 返回总管秦安（师门书符+39转职） — quest-pages/q486-秦安_秦安.html — cmd=1a4dc
 - 返回总管秦安（师门书符+39转职） — quest-pages/q599-秦安转职_秦安.html — cmd=211df
 - 方寸道长云静 — quest-pages/m1004-走_左_厢房.html — cmd=14efd
@@ -1603,7 +1533,6 @@
 - 废除 — quest-pages/q101-技能_3_灵蛇_1_.html — cmd=490d
 - 废除 — quest-pages/q102-技能_4_拔草_1_.html — cmd=4916
 - 废除 — quest-pages/q103-拔草默认_设为默认.html — cmd=491f
-- 丰永贵 — quest-pages/m384-走_左_粮店.html — cmd=6ce1
 - 风城烟雨(18·8372982) — pages/w110-gj-8.html — cmd=eda
 - 风味门.郭二娘 — quest-pages/m1062-走_左_金城郡南.html — cmd=15771
 - 风味门.郭二娘 — quest-pages/m487-走_左_金城郡南.html — cmd=7aa5
@@ -1612,10 +1541,6 @@
 - 枫树 — quest-pages/m1029-走_上_枫林.html — cmd=1522a
 - 枫树 — quest-pages/m1029-走_上_枫林.html — cmd=1522b
 - 副本材料 — quest-pages/q816-商城79_商城.html — cmd=31170
-- 副将魏满 — quest-pages/m288-走_上_东营房.html — cmd=6047
-- 副将魏满 — quest-pages/m807-走_上_东营房.html — cmd=13226
-- 副将祝维昌 — quest-pages/m288-走_上_东营房.html — cmd=6046
-- 副将祝维昌 — quest-pages/m807-走_上_东营房.html — cmd=13225
 - 富商 — quest-pages/m352-走_右_珠宝店.html — cmd=6893
 - 高背马 — quest-pages/m339-走_上_马场.html — cmd=66dc
 - 高婆 — quest-pages/m963-走_左_偏厅.html — cmd=149b9
@@ -1658,14 +1583,11 @@
 - 购买休战符 — quest-pages/q549-秦安转职交_秦安.html — cmd=1debd
 - 购买站岗符 — quest-pages/q549-秦安转职交_秦安.html — cmd=1debc
 - 购买 — pages/w108-seller-406.html — cmd=e2e
-- 古玩乐 — quest-pages/m549-走_右_古董店.html — cmd=82dc
-- 古玩乐 — quest-pages/m778-走_右_古董店.html — cmd=118c9
 - 挂牌物品列表 — pages/w012-tab-qita.html — cmd=197
 - 挂牌物品列表 — pages/w012-tab-yaopin.html — cmd=171
 - 挂牌物品列表 — pages/w012-tab-zhuangbei.html — cmd=156
 - 挂牌物品列表 — pages/w042-wupin.html — cmd=5b3
 - 关闭页面聊天信息显示 — pages/w072-gongneng.html — cmd=8f7
-- 官职晋升 — quest-pages/m262-走_右_封榜堂.html — cmd=5ca1
 - 光之国(1级) — quest-pages/q217-爱迪奥特曼_爱迪奥特曼.html — cmd=c8e3
 - 桂花仙月奴 — quest-pages/m492-走_上_篱笆小院.html — cmd=7b4d
 - 桂花仙月奴 — quest-pages/m626-走_上_篱笆小院.html — cmd=aa51
@@ -1725,7 +1647,6 @@
 - 灰鬃马 — quest-pages/m339-走_上_马场.html — cmd=66da
 - 挥砍(1) — quest-pages/q323-快捷键1选择_普攻.html — cmd=10c5e
 - 回收【神秘人参果】 — quest-pages/q010-s02-如意特权大使.html — cmd=1346
-- 惠岸行者 — quest-pages/m1268-走_上_洞前广场.html — cmd=1cdc7
 - 活动 — pages/w016-open.html — cmd=291
 - 活跃计划 — quest-pages/q389-如意特权_如意特权.html — cmd=15e84
 - 活跃计划 — quest-pages/q683-福利_如意特权_如意特权.html — cmd=2675d
@@ -1740,14 +1661,14 @@
 - 继续 — quest-pages/q580-污水源_污水源.html — cmd=1fb6d
 - 继续 — quest-pages/q655-支线三花堂_王小二.html — cmd=24010
 - 继续 — quest-pages/q721-每日详情_每日_恶魔挑战者_每日_恶魔挑战者.html — cmd=29e3c
-- 加入国家 — pages/w052-guojia-1.html — cmd=665
-- 加入国家 — pages/w109-gj-2.html — cmd=e67
-- 加入国家 — pages/w109-gj-3.html — cmd=e77
-- 加入国家 — pages/w109-gj-4.html — cmd=e8a
-- 加入国家 — pages/w109-gj-5-w.html — cmd=e9c
-- 加入国家 — pages/w110-gj-6.html — cmd=eb0
-- 加入国家 — pages/w110-gj-7.html — cmd=ec8
-- 加入国家 — pages/w110-gj-8.html — cmd=ee0
+- 加入国家 — pages/w052-guojia-1.html — cmd=665 — 未录到
+- 加入国家 — pages/w109-gj-2.html — cmd=e67 — 未录到
+- 加入国家 — pages/w109-gj-3.html — cmd=e77 — 未录到
+- 加入国家 — pages/w109-gj-4.html — cmd=e8a — 未录到
+- 加入国家 — pages/w109-gj-5-w.html — cmd=e9c — 未录到
+- 加入国家 — pages/w110-gj-6.html — cmd=eb0 — 未录到
+- 加入国家 — pages/w110-gj-7.html — cmd=ec8 — 未录到
+- 加入国家 — pages/w110-gj-8.html — cmd=ee0 — 未录到
 - 加入黑名单 — pages/w114-player-xiaopacai.html — cmd=111b
 - 加入黑名单 — pages/w119-pl-pet.html — cmd=11db
 - 加入黑名单 — quest-pages/q007-s01-_固元心法_.html — cmd=12f0
@@ -1768,7 +1689,6 @@
 - 轿夫头 — quest-pages/m624-走_右_杏林外.html — cmd=aa0d
 - 轿夫头 — quest-pages/m640-走_左_杏林外.html — cmd=ac1d
 - 教书先生匡文正 — quest-pages/m990-走_左_书堂.html — cmd=14d40
-- 教头范芦平 — quest-pages/m159-走_右_长安武馆.html — cmd=4dc4
 - 截教.护教弟子 — quest-pages/m114-走_上_山门.html — cmd=3a27
 - 截教.金鳌门童(传送) — quest-pages/m114-走_上_山门.html — cmd=3a25
 - 截教.金鳌门童(传送) — quest-pages/m114-走_上_山门.html — cmd=3a26
@@ -1819,24 +1739,19 @@
 - 进入游戏 — pages/w095-shouye.html — cmd=ac1
 - 进入游戏 — pages/w098-scene.html — cmd=ac8
 - 进入紫竹林 — quest-pages/m1280-走_上_紫竹林.html — cmd=1cf55
-- 进香客 — quest-pages/m375-走_上_城隍庙.html — cmd=6ba3
-- 进香客 — quest-pages/m772-走_上_城隍庙.html — cmd=117f0
 - 经阁总管广羲子 — quest-pages/m1018-走_上_藏经阁.html — cmd=150ca
 - 鲸无敌(师门书符+兑换声望+师门技能+79转职) — quest-pages/m1239-重进_上_龙宫正厅.html — cmd=1a8d4
 - 鲸无敌(师门书符+兑换声望+师门技能+79转职) — quest-pages/m1311-走_右_龙宫正厅.html — cmd=1d356
-- 净瓶使者 — quest-pages/m1269-走_上_潮音洞.html — cmd=1cdeb
 - 酒贩 — quest-pages/m501-走_上_酒泉郊外.html — cmd=7c79
 - 酒馆老板王掌柜 — quest-pages/m907-走_下_小酒馆.html — cmd=14247
 - 酒鬼 — quest-pages/m918-走_左_街道.html — cmd=143bd
 - 拒收赠送 — pages/w072-gongneng.html — cmd=8f9
-- 剧场负责人 — quest-pages/m156-走_下_幻想大剧场.html — cmd=4d5a
 - 开封广场（免费） — quest-pages/m1372-传送龙宫_返回张果老_开封传送_.html — cmd=1e19d
 - 开国元勋罗成 — quest-pages/m318-走_左_西厢二楼.html — cmd=642e
 - 看门大爷老余头 — quest-pages/m909-走_左_高家大门.html — cmd=14288
 - 看门大爷老余头 — quest-pages/q824-传高家庄_高家庄_100两_.html — cmd=319d5
 - 苦力 — quest-pages/m481-走_左_小酒馆.html — cmd=79d6
 - 苦力 — quest-pages/m481-走_左_小酒馆.html — cmd=79d7
-- 跨服领奖台 — quest-pages/m266-走_左_英雄大厅.html — cmd=5d30
 - 快速传送:多宝道人 — quest-pages/q388-福利_福利.html — cmd=15e76
 - 快速传送:多宝道人 — quest-pages/q749-福利传送_福利.html — cmd=2c61f
 - 快速传送:李白 — quest-pages/q388-福利_福利.html — cmd=15e77
@@ -1847,47 +1762,34 @@
 - 快速传送:上古深渊 — quest-pages/q749-福利传送_福利.html — cmd=2c621
 - 快速传送:月下老人 — quest-pages/q388-福利_福利.html — cmd=15e75
 - 快速传送:月下老人 — quest-pages/q749-福利传送_福利.html — cmd=2c61e
-- 快速进行任务(100两) — quest-pages/q009-s02-小兰.html — cmd=131e
-- 快速进行任务(100两) — quest-pages/q016-s01-渔夫海生.html — cmd=14ba
-- 快速进行任务(100两) — quest-pages/q038-村长3_村长_万能仙果_兑换_.html — cmd=2afd
-- 快速进行任务(100两) — quest-pages/q050-村长4_村长_万能仙果_兑换_.html — cmd=2f00
-- 快速进行任务(100两) — quest-pages/q061-村长7_村长_万能仙果_兑换_.html — cmd=333f
-- 快速进行任务(100两) — quest-pages/q129-店小二_店小二.html — cmd=8fb8
-- 快速进行任务(100两) — quest-pages/q139-继续_继续.html — cmd=a03e
-- 快速进行任务(100两) — quest-pages/q153-清清_清清.html — cmd=a2e7
-- 快速进行任务(100两) — quest-pages/q227-继续_继续.html — cmd=cb96
+- 快速进行任务(100两) — quest-pages/q009-s02-小兰.html — cmd=131e — 未录到
+- 快速进行任务(100两) — quest-pages/q016-s01-渔夫海生.html — cmd=14ba — 未录到
+- 快速进行任务(100两) — quest-pages/q038-村长3_村长_万能仙果_兑换_.html — cmd=2afd — 未录到
+- 快速进行任务(100两) — quest-pages/q050-村长4_村长_万能仙果_兑换_.html — cmd=2f00 — 未录到
+- 快速进行任务(100两) — quest-pages/q061-村长7_村长_万能仙果_兑换_.html — cmd=333f — 未录到
+- 快速进行任务(100两) — quest-pages/q129-店小二_店小二.html — cmd=8fb8 — 未录到
+- 快速进行任务(100两) — quest-pages/q139-继续_继续.html — cmd=a03e — 未录到
+- 快速进行任务(100两) — quest-pages/q153-清清_清清.html — cmd=a2e7 — 未录到
+- 快速进行任务(100两) — quest-pages/q227-继续_继续.html — cmd=cb96 — 未录到
 - 快速进行任务(500两) — quest-pages/q131-继续_继续.html — cmd=906d
 - 快速进行任务(500两) — quest-pages/q165-你突然想起_你突然想起_.html — cmd=a6e3
 - 快速进行任务(500两) — quest-pages/q237-清清_清清.html — cmd=cdd3
 - 快速进行任务(500两) — quest-pages/q269-继续_继续.html — cmd=dbb7
 - 快速进行任务(500两) — quest-pages/q347-继续_继续.html — cmd=11d6f
-- 老板戴文重 — quest-pages/f1082-必死战_攻击.html — cmd=30f05
-- 老板戴文重 — quest-pages/m171-走_上_杂货行.html — cmd=4f8d
-- 老板戴文重 — quest-pages/q809-进入游戏_进入游戏.html — cmd=31015
-- 老板戴文重 — quest-pages/q833-popup_进入游戏.html — cmd=32b64
-- 老板戴文重 — quest-pages/q837-popup_进入游戏.html — cmd=32dea
-- 老板戴文重 — quest-pages/q973-popup_进入游戏.html — cmd=38aa5
 - 老板孔方兄（书符） — quest-pages/m165-走_上_三联书店.html — cmd=4ea4
 - 老板娘胖嫂 — quest-pages/m919-走_上_刘家布店.html — cmd=143df
-- 老板娘萧晓 — quest-pages/m173-走_下_兵器店.html — cmd=4fdc
 - 老板娘 — quest-pages/m1085-走_上_喜福会二楼.html — cmd=1607d
 - 老板娘 — quest-pages/m1093-走_上_喜福会二楼.html — cmd=16583
 - 老板娘 — quest-pages/m228-走_上_喜福会二楼.html — cmd=57be
 - 老板娘 — quest-pages/m795-走_上_喜福会二楼.html — cmd=11e73
-- 老板魏录齐 — quest-pages/m478-走_右_杂货铺.html — cmd=7972
 - 老道士 — quest-pages/m1011-走_右_练功室.html — cmd=14fe4
 - 老管家高正 — quest-pages/m958-走_左_帐房.html — cmd=1490a
 - 老妈子 — quest-pages/m972-走_右_洗衣房.html — cmd=14ae9
 - 老牛 — quest-pages/m982-走_上_稻田_1_3_.html — cmd=14c3b
 - 老玩家回归大使 — quest-pages/m189-走_上_朝阳门.html — cmd=524f
 - 雷雨轰轰(19·8503594) — pages/w109-gj-5-w.html — cmd=e9b
-- 李捕头 — quest-pages/m219-走_左_白虎大街.html — cmd=568f
-- 李捕头 — quest-pages/m515-走_右_白虎大街.html — cmd=7e4a
 - 李玉娘 — quest-pages/m483-走_右_民居.html — cmd=7a19
 - 鲤总兵 — quest-pages/m1312-走_上_明察堂.html — cmd=1d379
-- 猎户 — quest-pages/m644-走_左.html — cmd=b244
-- 猎户 — quest-pages/m650-走_右.html — cmd=b312
-- 猎户 — quest-pages/m658-走_上.html — cmd=b42a
 - 临(18·8372919) — pages/w110-gj-8.html — cmd=edc
 - 零度烟火(19·8507363) — pages/w109-gj-2.html — cmd=e63
 - 领取成就 — pages/w017-cj-修炼-w.html — cmd=2cd
@@ -1919,7 +1821,6 @@
 - 龙魂庇护(龙宫专属) — quest-pages/m1257-走_上_广场.html — cmd=1cc52
 - 龙魂庇护(龙宫专属) — quest-pages/q773-传送龙宫_龙宫_门派_.html — cmd=2e8e0
 - 龙魂庇护(龙宫专属) — quest-pages/q923-传送龙宫_龙宫_门派_.html — cmd=34082
-- 龙婆 — quest-pages/m1317-走_右_内堂.html — cmd=1d422
 - 龙王九子霸下 — quest-pages/m1259-走_左_海底.html — cmd=1cc99
 - 龙王九子之狴犴 — quest-pages/m1245-走_左_卧龙阁.html — cmd=1cac3
 - 龙王九子之螭吻 — quest-pages/m1255-走_右_公主绣房.html — cmd=1cc10
@@ -1941,10 +1842,6 @@
 - 马贼 — quest-pages/m500-走_左_饮马峪.html — cmd=7c58
 - 埋名(18·1741865) — pages/w052-guojia-1.html — cmd=661
 - 买东西 — quest-pages/q348-店小二_店小二.html — cmd=11efc
-- 庙祝 — quest-pages/m375-走_上_城隍庙.html — cmd=6ba5
-- 庙祝 — quest-pages/m765-走_上_城隍庙.html — cmd=e5d2
-- 庙祝 — quest-pages/m769-走_上_城隍庙.html — cmd=e7ed
-- 庙祝 — quest-pages/m772-走_上_城隍庙.html — cmd=117f2
 - 末页 — pages/w036-shop-兵器(18).html — cmd=47d
 - 末页 — pages/w036-shop-防具(52).html — cmd=498
 - 末页 — pages/w036-shop-其它(49).html — cmd=516
@@ -1984,8 +1881,6 @@
 - 女孩 — quest-pages/m483-走_右_民居.html — cmd=7a1a
 - 拍卖物品 — pages/w036-shop-我拍卖的物品.html — cmd=537
 - 排行 — pages/w072-gongneng.html — cmd=8eb
-- 蟠桃仙子 — quest-pages/m268-走_右_活动大厅.html — cmd=5d74
-- 蟠桃园指南 — quest-pages/m268-走_右_活动大厅.html — cmd=5d73
 - 跑丢的小毛驴 — quest-pages/q526-张果老续_继续.html — cmd=1ae57
 - 皤不分 — quest-pages/m1020-走_下_厢房.html — cmd=15109
 - 破皮靴 — quest-pages/q034-s02-我的装备.html — cmd=19c4
@@ -2005,7 +1900,6 @@
 - 强制开pk — pages/w114-player-xiaopacai.html — cmd=111d
 - 强制开pk — pages/w119-pl-pet.html — cmd=11dd
 - 强制开pk — quest-pages/q007-s01-_固元心法_.html — cmd=12f2
-- 强壮的渔夫 — quest-pages/q033-南极仙翁_返回游戏.html — cmd=2a22
 - 樵夫（每日） — quest-pages/m1035-走_下_方寸山下.html — cmd=152ed
 - 巧克力00,西游22,西游30... — quest-pages/m148-走_右_客栈睡房.html — cmd=4c36
 - 秦富 — quest-pages/m1489-重进_上_练武场.html — cmd=30630
@@ -2018,7 +1912,6 @@
 - 穷汉 — quest-pages/m539-走_上_背阴巷.html — cmd=817f
 - 穷汉 — quest-pages/m616-走_上_背阴巷.html — cmd=a8fa
 - 穷汉 — quest-pages/q825-任务栏找金砂_物品.html — cmd=326e0
-- 鳅婆 — quest-pages/m1250-走_下_紫云宫.html — cmd=1cb6b
 - 去公主绣房 — quest-pages/q598-龟八斗_龟八斗.html — cmd=211bd
 - 去讲经堂 — quest-pages/q598-龟八斗_龟八斗.html — cmd=211be
 - 确定 — pages/w074-gn-shouji.html — cmd=92f
@@ -2056,14 +1949,9 @@
 - 设置 — pages/w075-gn-xianshi.html — cmd=948
 - 升级【小兽爪】（宠物） — quest-pages/q939-多宝道人_多宝道人.html — cmd=347dd
 - 圣火使者 — quest-pages/m1533-大雁塔巡_右.html — cmd=36ed5
-- 师徒系统功能菜单 — quest-pages/m159-走_右_长安武馆.html — cmd=4dc3
 - 十二月冲刺大赛 — quest-pages/f1117-方寸怪_大富翁轮盘.html — cmd=3237b
 - 石碑 — quest-pages/m350-走_左_碑林.html — cmd=684f
 - 石碑 — quest-pages/m350-走_左_碑林.html — cmd=6850
-- 食客 — quest-pages/m1086-走_下_喜福会.html — cmd=160a2
-- 食客 — quest-pages/m1094-走_下_喜福会.html — cmd=165a8
-- 食客 — quest-pages/m227-走_上_喜福会.html — cmd=579c
-- 食客 — quest-pages/m796-走_下_喜福会.html — cmd=11e97
 - 侍女抚琴 — quest-pages/m1072-走_左_听雨楼.html — cmd=158c2
 - 侍女茗烟 — quest-pages/m1080-走_上_广寒宫正殿.html — cmd=159bd
 - 侍女茗烟 — quest-pages/m564-走_上_广寒宫正殿.html — cmd=84de
@@ -2101,11 +1989,6 @@
 - 属性进阶 — quest-pages/q816-商城79_商城.html — cmd=3116b
 - 刷新 — pages/w055-lt-siliao-recent.html — cmd=69e
 - 刷新 — pages/w058-lt-xitong-recent.html — cmd=6d7
-- 水果贩子 — quest-pages/m1050-走_下_朱雀大街.html — cmd=154fe
-- 水果贩子 — quest-pages/m1370-走_下_朱雀大街.html — cmd=1e0aa
-- 水果贩子 — quest-pages/m364-走_左_朱雀大街.html — cmd=6a18
-- 水果贩子 — quest-pages/m520-走_下_朱雀大街.html — cmd=7f0f
-- 水果贩子 — quest-pages/m613-走_下_朱雀大街.html — cmd=a891
 - 水晶宝石合成 — quest-pages/m173-走_下_兵器店.html — cmd=4fd6
 - 睡觉（10万银两） — quest-pages/m144-客栈睡房_右_客栈睡房.html — cmd=4a5e
 - 睡觉（10万银两） — quest-pages/m148-走_右_客栈睡房.html — cmd=4c32
@@ -2133,15 +2016,11 @@
 - 孙秀才 — quest-pages/m357-走_左_进士场.html — cmd=6935
 - 唢呐手 — quest-pages/m624-走_右_杏林外.html — cmd=aa0f
 - 唢呐手 — quest-pages/m640-走_左_杏林外.html — cmd=ac1f
-- 太守 — quest-pages/m221-走_上_衙门公堂.html — cmd=56d1
 - 摊贩 — quest-pages/m1062-走_左_金城郡南.html — cmd=1576f
 - 摊贩 — quest-pages/m487-走_左_金城郡南.html — cmd=7aa3
 - 摊贩 — quest-pages/m619-走_左_金城郡南.html — cmd=a963
-- 唐王 — quest-pages/m193-走_上_太极殿.html — cmd=52d6
 - 剃度僧 — quest-pages/m1267-走_上_小院.html — cmd=1cda5
 - 天庭刑官 — quest-pages/m1045-走_左_松树林_1_1_.html — cmd=15430
-- 铁鼓 — quest-pages/m1239-重进_上_龙宫正厅.html — cmd=1a8d2
-- 铁鼓 — quest-pages/m1311-走_右_龙宫正厅.html — cmd=1d354
 - 铁甲小宝(19·8532747) — pages/w109-gj-4.html — cmd=e88
 - 铁匠老李头 — quest-pages/m921-走_下_铁匠铺.html — cmd=14421
 - 铁算盘（开户存钱） — quest-pages/m167-走_下_相记银庄.html — cmd=4eec
@@ -2158,7 +2037,6 @@
 - 玩家 — pages/w054-lt-guojia.html — cmd=690
 - 玩家 — pages/w054-lt-siliao.html — cmd=696
 - 万能果商城 — quest-pages/q816-商城79_商城.html — cmd=31172
-- 王小二 — quest-pages/m481-走_左_小酒馆.html — cmd=79d5
 - 往北移↑ — pages/w045-ditu.html — cmd=5d8
 - 往北移↑ — pages/w046-ditu-fangda.html — cmd=5dc
 - 往北移↑ — pages/w047-ditu-hengxiang.html — cmd=5e1
@@ -2196,7 +2074,6 @@
 - 雾渊道长 — quest-pages/m1160-重进_下_清虚观.html — cmd=18951
 - 雾渊道长 — quest-pages/m290-走_下_清虚观.html — cmd=6089
 - 雾渊道长 — quest-pages/m809-走_下_清虚观.html — cmd=13268
-- 西王母 — quest-pages/m565-走_上_卧云轩.html — cmd=8500
 - 西游福利大使 — quest-pages/m188-走_上_玄武大街.html — cmd=522b
 - 蟋蟀 — quest-pages/m924-走_上_稻田_2_1_.html — cmd=14484 — 未录到
 - 蟋蟀 — quest-pages/m924-走_上_稻田_2_1_.html — cmd=14485 — 未录到
@@ -2268,9 +2145,6 @@
 - 小狼 — quest-pages/m1063-走_上_昆仑山区.html — cmd=15792
 - 小狼 — quest-pages/m488-走_上_昆仑山区.html — cmd=7ac6
 - 小狼 — quest-pages/m620-走_上_昆仑山区.html — cmd=a986
-- 小男孩 — quest-pages/m373-走_上_歪柳巷.html — cmd=6b5a
-- 小男孩 — quest-pages/m541-走_上_歪柳巷.html — cmd=81c7
-- 小男孩 — quest-pages/m774-走_下_歪柳巷.html — cmd=1183a
 - 小女孩 — quest-pages/m373-走_上_歪柳巷.html — cmd=6b5b
 - 小女孩 — quest-pages/m541-走_上_歪柳巷.html — cmd=81c8
 - 小女孩 — quest-pages/m774-走_下_歪柳巷.html — cmd=1183b
@@ -2322,10 +2196,6 @@
 - 修改 — pages/w027-shuoshuo-xiugai.html — cmd=377
 - 修炼 — pages/w092-tianfu.html — cmd=a6e
 - 修炼 — pages/w093-tf-fashu.html — cmd=a74
-- 许愿女 — quest-pages/m375-走_上_城隍庙.html — cmd=6ba4
-- 许愿女 — quest-pages/m765-走_上_城隍庙.html — cmd=e5d1
-- 许愿女 — quest-pages/m769-走_上_城隍庙.html — cmd=e7ec
-- 许愿女 — quest-pages/m772-走_上_城隍庙.html — cmd=117f1
 - 绚烂烟火国(3级) — pages/w114-player-xiaopacai.html — cmd=1115
 - 绚烂烟火国(3级) — pages/w119-pl-pet.html — cmd=11d5
 - 学习【飞鸟投林】（〖金豆〗x4） — quest-pages/q622-秦琼_秦琼.html — cmd=22267
@@ -2338,12 +2208,10 @@
 - 阳光冰点00 — quest-pages/q750-快速传送_快速传送_新手训练员.html — cmd=2c62d
 - 阳光冰点00 — quest-pages/q750-快速传送_快速传送_新手训练员.html — cmd=2c62e
 - 阳光冰点00 — quest-pages/q750-快速传送_快速传送_新手训练员.html — cmd=2c62f
-- 杨中顺 — quest-pages/m430-走_右_回春药店.html — cmd=72c6
 - 邀请Ta组队吧~~！ — pages/w114-player-xiaopacai.html — cmd=111e
 - 邀请Ta组队吧~~！ — pages/w119-pl-pet.html — cmd=11de
 - 邀请Ta组队吧~~！ — quest-pages/q007-s01-_固元心法_.html — cmd=12f3
 - 邀请Ta组队吧~~！ — quest-pages/q217-爱迪奥特曼_爱迪奥特曼.html — cmd=c8ec
-- 姚富贵 — quest-pages/m428-走_左_鞋帽店.html — cmd=7281
 - 野狗 — quest-pages/m1063-走_上_昆仑山区.html — cmd=15791
 - 野狗 — quest-pages/m488-走_上_昆仑山区.html — cmd=7ac5
 - 野狗 — quest-pages/m620-走_上_昆仑山区.html — cmd=a985
@@ -2353,10 +2221,6 @@
 - 一只[洛]*【闪电神鼠】跟在ta的身后，甚是威风~~~ — pages/w114-player-xiaopacai.html — cmd=1116
 - 一只[洛]*【闪电神鼠】跟在ta的身后，甚是威风~~~ — pages/w119-pl-pet.html — cmd=11d6
 - 一只*【闪电神鼠】跟在ta的身后，甚是威风~~~ — quest-pages/q217-爱迪奥特曼_爱迪奥特曼.html — cmd=c8e4
-- 殷净年 — quest-pages/q409-快速任务_快速进行任务_500两_.html — cmd=167af
-- 迎客僧 — quest-pages/m362-走_下_慈恩寺.html — cmd=69d4
-- 迎客僧 — quest-pages/q819-传大小雁塔_大小雁塔_100两_.html — cmd=31506
-- 迎客僧 — quest-pages/q944-传大小雁塔_大小雁塔_100两_.html — cmd=34d78
 - 影子殺手_(18·8372226) — pages/w110-gj-7.html — cmd=ec2
 - 游方僧人 — quest-pages/m1087-走_下_白虎大街.html — cmd=160c7 — 未录到
 - 游方僧人 — quest-pages/m1095-走_下_白虎大街.html — cmd=165cd — 未录到
@@ -2368,7 +2232,6 @@
 - 游方僧人 — quest-pages/m514-走_右_白虎大街.html — cmd=7e28 — 未录到
 - 游方僧人 — quest-pages/m797-走_下_白虎大街.html — cmd=11ebb — 未录到
 - 游人 — quest-pages/m388-走_右_曲江池.html — cmd=6d68
-- 游侠儿 — quest-pages/m287-走_右_青龙大街.html — cmd=6024
 - 鱼巾 — quest-pages/q034-s02-我的装备.html — cmd=19c2
 - 渔场管理员(端午节活动) — quest-pages/m388-走_右_曲江池.html — cmd=6d6a
 - 渔夫李定 — quest-pages/m1053-走_左_泾水滨.html — cmd=15636
@@ -2377,14 +2240,6 @@
 - 渔夫张稍 — quest-pages/m1053-走_左_泾水滨.html — cmd=15637
 - 渔夫张稍 — quest-pages/m439-走_右_泾水滨.html — cmd=73f4
 - 渔夫张稍 — quest-pages/m523-走_右_泾水滨.html — cmd=7f77
-- 玉面公主 — quest-pages/m557-走_左_昆仑山麓.html — cmd=83f5
-- 御林军校尉 — quest-pages/m260-走_左_禁卫营.html — cmd=5c5a
-- 御林军校尉 — quest-pages/m260-走_左_禁卫营.html — cmd=5c5b
-- 御林军校尉 — quest-pages/m260-走_左_禁卫营.html — cmd=5c5c
-- 袁守诚 — quest-pages/m547-走_左_袁氏草堂.html — cmd=8298
-- 袁守诚 — quest-pages/m776-走_左_袁氏草堂.html — cmd=11884
-- 月宫管家麻姑 — quest-pages/m493-走_上_议事厅.html — cmd=7b6e
-- 月宫主人嫦娥 — quest-pages/m1081-走_左_长思馆.html — cmd=159de
 - 砸鸡蛋 — pages/w114-player-xiaopacai.html — cmd=111f
 - 砸鸡蛋 — pages/w119-pl-pet.html — cmd=11df
 - 砸鸡蛋 — quest-pages/q007-s01-_固元心法_.html — cmd=12f4
@@ -2394,9 +2249,6 @@
 - 赠送房屋 — pages/w119-pl-pet.html — cmd=11da
 - 赠送房屋 — quest-pages/q007-s01-_固元心法_.html — cmd=12ef
 - 赠送房屋 — quest-pages/q217-爱迪奥特曼_爱迪奥特曼.html — cmd=c8e8
-- 张道陵 — quest-pages/m1001-走_上_观景台.html — cmd=14e9c
-- 张二娘 — quest-pages/f100-必死战_攻击.html — cmd=b0bb
-- 张二娘 — quest-pages/m104-前往_左_杂货店.html — cmd=37f0
 - 长安城（免费） — quest-pages/m1372-传送龙宫_返回张果老_开封传送_.html — cmd=1e196
 - 长安城（免费） — quest-pages/q613-吴刚_吴刚.html — cmd=22098
 - 长安城（免费） — quest-pages/q616-吴刚_吴刚.html — cmd=22110
@@ -2441,8 +2293,8 @@
 - 自创新技能 — quest-pages/q103-拔草默认_设为默认.html — cmd=4920
 - 总管秦安（师门书符+39转职） — quest-pages/m283-走_下_将军府.html — cmd=5f98
 - 总管秦安（师门书符+39转职） — quest-pages/q786-传送将军府_将军府_门派_.html — cmd=304c9
-- 醉道士 — quest-pages/m653-走_左.html — cmd=b379
 - MrF方 — quest-pages/q942-进雪山迷宫79转职_进入雪山迷宫.html — cmd=348b4
+
 ## 开场里没有结果的链接，和还没录到的规则
 
 注册和开场那 22 页里，开场自己记下的「返回游戏」「返回场景」仍按那一页的下一页走。进了游戏以后，这两种链接回到玩家当前所在场景。
@@ -2451,7 +2303,7 @@
 - 快速回城回到当前城市的主城：渔村这一片是渔村广场，长安这一片是十字街头。身上有回城卷时先写「失去回城卷x1」，没有回城卷也照样回去。商城打开录到的商城页。基础操作屏蔽是存档里的一个开关：点一次，页脚菜单藏起来，原位置变成基础操作显示；再点一次恢复。最新活动、玩法交流中心、快速开始！打开录到的那一页，活动页里已经录到的下一层也打开。没录到文章的活动名仍是「该功能暂未开放」。
 - 场景上的怪物名字打开录到的那场战斗，战斗页上写着这只怪物名字和 HP 的也算。同场景没单独录到属性的，打开同场景已经录到的同类怪物战斗。战斗页上的查看，以及怪物旁边的查看，打开这只怪物录到的查看页；没有单独查看页就按战斗页上的体力写一页。物品旁边的查看打开物品详情。玩家旁边的查看、以及场景里「你看到」的名字，打开查看玩家页：录到过的写原页，没录到等级和门派的只写昵称和空着的等级、门派，再加返回。返回战斗回到当前这场战斗。
 - 灵蛇、拔草和挥砍一样：学会了，在战斗里点它就按技能页那句出手；还没学会就停在当前战斗页。
-- 背包里的全部、装备、镶物、药品、书籍、任务、其它，按录到的句子筛选身上的东西。没有的写成「你身上没有任何书籍」这种句子。物品搜索按名字筛当前背包或超市这一页，对不上就不列行，不另写一句「没有该物品」。拍卖行、综合超市、我拍卖的物品、返回任务列表打开录到的那一页。末页、上.页、下.页、首页只在已经录到相邻一页时翻过去。同一类物品、同一笔银两里，编号连着的下一页也翻过去。卖掉列表按「请选择你要卖掉的物品」来认，不把「你身上有银两」当成名单标题。同一类里编号连着、银两只差一点点、而且这一档只有单独一页的，也翻过去。编号中间空了一截的不翻。商店货单和聊天没有下一页的仍是「该功能暂未开放」。返回列表回到物品列表。返回上一级回到刚才那一页。状态页上杀戮旁边的开切换成关。昵称旁边的修改打开改名字的那一页，说说旁边的修改打开改签名的那一页；改完提交没有录到结果。不再提示点过之后，这句系统提示不再出现。【副本材料兑换处】打开录到的材料兑换页。创建国家、桂树、宝宝专员、守城武将、小兵(传送)、强化精魄奖励兑换、游方僧人，以及清单里标了未录到的活动人物，没有录到单独的一页。香客打开录到的香客页。张果老(开封传送)打开录到的传送菜单，菜单里已经录到落点的传送换到那个场景，那一页写了银两-几就扣那么多，钱不够就停在菜单上。李白(国家传送)打开录到的李白页。卖东西打开录到的回收列表。
+- 背包里的全部、装备、镶物、药品、书籍、任务、其它，按录到的句子筛选身上的东西。没有的写成「你身上没有任何书籍」这种句子。物品搜索按名字筛当前背包或超市这一页，对不上就不列行，不另写一句「没有该物品」。拍卖行、综合超市、我拍卖的物品、返回任务列表打开录到的那一页。末页、上.页、下.页、首页只在已经录到相邻一页时翻过去。同一类物品、同一笔银两里，编号连着的下一页也翻过去。卖掉列表按「请选择你要卖掉的物品」来认，不把「你身上有银两」当成名单标题。同一类里编号连着、银两只差一点点、而且这一档只有单独一页的，也翻过去。编号中间空了一截的不翻。商店货单只有前八件，聊天没有第二页，编号中间空了一截的背包和卖东西最后一页仍对不上下一页，仍是「该功能暂未开放」。返回列表回到物品列表。返回上一级回到刚才那一页。状态页上杀戮旁边的开切换成关。昵称旁边的修改打开改名字的那一页，说说旁边的修改打开改签名的那一页；改完提交没有录到结果。不再提示点过之后，这句系统提示不再出现。【副本材料兑换处】打开录到的材料兑换页。创建国家、桂树、宝宝专员、守城武将、小兵(传送)、强化精魄奖励兑换、游方僧人，以及清单里标了未录到的活动人物，没有录到单独的一页。香客打开录到的香客页。张果老(开封传送)打开录到的传送菜单，菜单里已经录到落点的传送换到那个场景，那一页写了银两-几就扣那么多，钱不够就停在菜单上。李白(国家传送)打开录到的李白页。卖东西打开录到的回收列表。
 - 地上掉落的「猪草(99)」这一类，点一下就收进背包，链接上的数量减一。超市里带括号的价格不是采集。
 - 背包里没有使用句子的「使用」打开物品详情（录到的详情优先，没有就只写名字和「使用」）。详情页上的「使用」仍是「该功能暂未开放」。
 - 兑换、批量兑换、批量使用按同一行写下的材料和物品结算。括号里的〖金豆〗或【万能果】是花费，行尾另写的材料也是花费，百年魔珠那一列写明的数量是得到的个数。材料或金豆不够就停在这一页，不扣也不发。录到的页面没有兑换成功、也没有数量不足的句子，所以不另写一句。
@@ -2459,7 +2311,7 @@
 - 商店里「名字(几万几两)」打开购买页，可以购买+5、购买+10、购买+20，也可以填数量。买成后写「你花了N两银两购买了名字x数量」，再回到货单。银两不够就停在购买页。
 - 装备页空着的格子是「使用」，列出能穿在这一格、并且录到过部位的东西；穿上写「你装备了」，原来穿着的先写「你卸下了」。卸下写「你卸下了」。快捷键上的「选择」打开录到的技能名单：普攻、捕捉、挥砍、灵蛇、拔草。
 - 快速传送到新手训练员落到十字街头，到西域商人落到朱雀大街。没录到落点的传送仍是「该功能暂未开放」。没录到出口的上、下、左、右不显示。
-- 未接下面的赏金、副本、关键、每日、支线打开这一类的任务名单。【查看已接任务】打开已接任务。成就、技能、我的装备按录到的页打开。如意特权大使打开录到的渔村广场对话。东营房的程咬金打开录到的对话，上面有【转职-一路向西】，点开是击杀雪莲精和雪豹。秦琼（79转职）打开录到的对话，【转职-将军府大将军】和未接里的【转职】将军府大将军打开请程咬金来考验你。79级转职不走水晶葡萄。场景上的人物名字打开文件名里带这个名字的对话页，对话里已经录到的下一句也接上。任务详情上的继续，写明了所在地点的就走到那个场景。如意特权使用后的继续打开录到的 vip 练级专区。没有下一页的继续、快速进行任务(100两)、以及没有文字的空链接，仍是「该功能暂未开放」。试炼门童、火热竞猜大使、怪物猎人、大雪使者、冰雪老人、雪人大师、污兮兮得艺术家、大聪明、蟋蟀、合区投票、白嫖炼丹炉没有录到单独的一页，清单里标了未录到。家将打开录到的遭遇页，上面的攻击家将没有生命战斗页。蟹将没有录到战斗，清单里标了未录到。
+- 未接下面的赏金、副本、关键、每日、支线打开这一类的任务名单。【查看已接任务】打开已接任务。成就、技能、我的装备按录到的页打开。如意特权大使打开录到的渔村广场对话。东营房的程咬金第一次打开录到的对话，之后再找他打开后来录到的那一页。上面的【转职-一路向西】按录到的顺序往下走：先是击杀雪莲精和雪豹，再是继续跟程咬金说话，然后杀掉梦魇三只，再点得到红苹果一个（只进背包一次），最后是收集冰晶两块。冰晶那一页没有写下得到，所以不加进背包。秦琼（79转职）打开录到的对话，【转职-将军府大将军】和未接里的【转职】将军府大将军打开请程咬金来考验你。79级转职不走水晶葡萄。场景或页面上的人物名字，只要录到的文件名里有这个名字，并且那一页是对话或人物菜单，就打开那一页。桂树、创建国家、宝宝专员、守城武将、小兵(传送)、强化精魄奖励兑换、游方僧人没有这样的页。任务详情上的继续，写明了所在地点的就走到那个场景。如意特权使用后的继续打开录到的 vip 练级专区。没有下一页的继续，以及没有文字的空链接，仍是「该功能暂未开放」。快速进行任务(100两)没有落到这九处村子的结果页，清单里标了未录到。试炼门童、火热竞猜大使、怪物猎人、大雪使者、冰雪老人、雪人大师、污兮兮得艺术家、大聪明、蟋蟀、合区投票、白嫖炼丹炉没有录到单独的一页，清单里标了未录到。家将打开录到的遭遇页，上面的攻击家将没有生命战斗页。蟹将没有录到生命战斗页，【大师兄迷丶的雕像】没有录到对话页，清单里标了未录到。
 - 关闭回到上一页。【等级升级篇】打开录到的攻略文章。北极星的眼泪只是系统聊天里的名字，没有文章页。
 
 下面这些规则，记录里没有可以照用的数字，所以没有写进玩法：
@@ -2468,7 +2320,7 @@
 - 挥砍写的是额外伤害 20～25、伤害系数 2，没有写下普通攻击的底数怎么乘，所以挥砍不另算。
 - 升级所需经验用 (等级+1)³×(等级+3)+100。录到的上限 1级132、3级484、8级8119、9级12100、11级24292、18级144139、22级304275、30级983203、34级1586475、35级1773028、37级2194980、38级2432179、40级2963703、41级3259972、44级4282975、49级6500100、50级7030603、53级8818084、79级41984100，以及主线上的 2级235、4级975，全部与这个式子相符，所以每一级都按它算。一次得到大量经验会按当前等级的所需经验逐级扣掉，连升好几级。页面上的「升级了，你目前为X级！」用结算后的实际等级，经验、银两、物品的数字也按这次实际加上的数量显示。
 - 生命、内力、攻击、防御、魔攻没有一条式子能同时对上每一张录到的状态页。41级录到两份生命上限（19070 和 19890）。没有单独状态页的等级，这几项按相邻两张录到的状态页线性插值，取整，并标成插值；有记录的等级仍用那一页的原数。插值把两页上的装备差也算进去，所以不是裸装公式。开船那一页的返回没有录到下一处场景，落点按船票上写的南城客栈。
-- 商店买不起时，记录里没有「银两不够」那一句，所以停在店里，不扣钱也不发货。化生寺（强化）上写明的三笔兑换按括号里的个数结算：防具强化石x3换防具强化珠，防具强化珠x5换防具强化玉，幸运宝石x1换强化精魄；材料不够就停在原地。「宠物装备强化处」打开录到的强化菜单；六个部位没有录到结果，也没有录到加了多少攻击。龟八斗给出的四块〖妖气石〗可在海底莽林的污水源换成妖气的结晶，每块一颗，满四颗才交。副本名单里的水帘洞天（普通）、水帘洞天（困难）、变异竹林、白骨陵墓、冰晶塔没有录到任务详情。吴刚菜单上的「冰晶塔(800两)」是传送，不是这份副本详情。钱庄打开录到的铁算盘页；「钱庄开户」「存入物品」没有录到结果。仓库打开录到的存取物品页。拍卖行打开录到的杂货铺、综合超市和「我拍卖的物品」；「拍卖物品」没有录到下一页。卖东西按录到的回收价计算，原价值的一成是折价（不足一成的零头去掉），结果句用录到的「你卖掉了…折价后获得了…」。名单上的物品若录到了填写数量的那一页，点开先到那一页；卖掉全部仍打开录到的整堆结果。没有数量页的，仍按整堆卖掉。详情上的「挂出销售」打开价格表，提交后写「已把名字挂牌销售列表，销售价格为所填的两银两」。卖掉按填的数量，用录到的单价乘数量，再按一成折价；数量超过身上有的就停在这一页。物品上锁没有录到结果，清单里标了未录到。睡觉银两不足十万时打开录到的「你这么点钱都没有还想睡客栈」；睡成了的那一页没有录到。去公主绣房、去讲经堂走到录到的场景。任务详情上的「继续」若没有录到下一页，就走到写明的所在地点。捕捉在战斗里没有录到单独的一页。挥砍按「造成20~25点额外伤害」使用。拜师将军府后，灵蛇、拔草按技能页那句使用（基础伤害300点和200点，以及写明的攻击上限倍数），不另把倍数乘进生命。龙宫和方寸山的「拜师」没有录到结果。交任务页若写了「失去某物」，身上没有那样东西时先不结算那一页。演武厅、舞廊、月影墓地、松林寨、兵器库、烤肉房这六个出口没有录到落点，这几个方向不显示。
+- 商店买不起时，记录里没有「银两不够」那一句，所以停在店里，不扣钱也不发货。化生寺（强化）上写明的三笔兑换按括号里的个数结算：防具强化石x3换防具强化珠，防具强化珠x5换防具强化玉，幸运宝石x1换强化精魄；材料不够就停在原地。「宠物装备强化处」打开录到的强化菜单；六个部位没有录到结果，也没有录到加了多少攻击。龟八斗给出的四块〖妖气石〗可在海底莽林的污水源换成妖气的结晶，每块一颗，满四颗才交。副本名单里的水帘洞天（普通）、水帘洞天（困难）、变异竹林、白骨陵墓、冰晶塔没有录到任务详情。吴刚菜单上的「冰晶塔(800两)」是传送，不是这份副本详情。钱庄打开录到的铁算盘页；「钱庄开户」「存入物品」没有录到结果。仓库打开录到的存取物品页。拍卖行打开录到的杂货铺、综合超市和「我拍卖的物品」；「拍卖物品」没有录到下一页。卖东西按录到的回收价计算，原价值的一成是折价（不足一成的零头去掉），结果句用录到的「你卖掉了…折价后获得了…」。名单上的物品若录到了填写数量的那一页，点开先到那一页；卖掉全部仍打开录到的整堆结果。没有数量页的，仍按整堆卖掉。详情上的「挂出销售」打开价格表，提交后写「已把名字挂牌销售列表，销售价格为所填的两银两」。卖掉按填的数量，用录到的单价乘数量，再按一成折价；数量超过身上有的就停在这一页。物品上锁、丢弃、丢弃全部、加入国家没有录到结果，清单里标了未录到。睡觉银两不足十万时打开录到的「你这么点钱都没有还想睡客栈」；睡成了的那一页没有录到。去公主绣房、去讲经堂走到录到的场景。任务详情上的「继续」若没有录到下一页，就走到写明的所在地点。捕捉在战斗里没有录到单独的一页。挥砍按「造成20~25点额外伤害」使用。拜师将军府后，灵蛇、拔草按技能页那句使用（基础伤害300点和200点，以及写明的攻击上限倍数），不另把倍数乘进生命。龙宫和方寸山的「拜师」没有录到结果。交任务页若写了「失去某物」，身上没有那样东西时先不结算那一页。演武厅、舞廊、月影墓地、松林寨、兵器库、烤肉房这六个出口没有录到落点，这几个方向不显示。
 - 技能页上的「查看被动心法」「废除」「自创新技能」，以及「撤消默认」、捕捉的「设为默认」，没有录到下一页。挥砍的「设为默认」按录到的那句「你设置挥砍为默认技能」。
 - 打猎心得和宠物指南没有单独的物品详情页。详情只写名称和「使用」；打猎心得多写录到的「东海渔村强壮的渔夫多年的打猎心得」。没有录到重量和需要等级，详情里不写。
 - 没有单独地图页的地点，按该地点的出口和介绍生成地图。放大在同一张地图上再走出两步已经录到的出口；横向扩展显示只沿东、西两边再走。图还是这一处，不是另一张图。
