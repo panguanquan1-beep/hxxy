@@ -162,7 +162,9 @@ function load(pages, edges, htmlDir) {
     const uniq = [];
     for (let i = 0; i < names.length; i++) if (uniq.indexOf(names[i]) < 0) uniq.push(names[i]);
     const kill = text.match(/杀掉【?([\u4e00-\u9fff]{1,12})】?x(\d+)/);
-    const row = { id: id, order: order[1], blob: text.slice(0, 280), need: null, ask: '' };
+    const row = { id: id, order: order[1], blob: text.slice(0, 280), need: null, ask: '', cost: null };
+    const lose = text.match(/失去([\u4e00-\u9fff【】〖〗]{1,16})x(\d+)/);
+    if (lose) row.cost = { name: lose[1], n: Number(lose[2]) };
     if (kill) pending.set(names[0], { name: kill[1], n: Number(kill[2]), ask: id });
     const hold = pending.get(names[0]);
     if (hold && hold.ask !== id && /经验\+\d+/.test(text) && /做得好|解决了|干得不错|谢谢你|这么快/.test(text)) {
@@ -203,8 +205,39 @@ function tallyOf(player, name) {
   return tally[bare] || tally['【' + bare + '】'] || 0;
 }
 
+function itemCount(player, name) {
+  const items = (player && player.items) || {};
+  if (items[name]) return items[name];
+  const bare = String(name || '').replace(/【|】|〖|〗/g, '');
+  return items[bare] || items['【' + bare + '】'] || 0;
+}
+
+function blocked(player, row) {
+  if (!row) return false;
+  if (row.need && tallyOf(player, row.need.name) < row.need.n) return true;
+  if (row.cost && itemCount(player, row.cost.name) < row.cost.n) return true;
+  return false;
+}
+
 function isTalk(id) {
   return talkIds.has(id);
+}
+
+function continueFrom(player, pageId, text) {
+  const name = matchName(text);
+  if (name && pageId) {
+    const sides = sideTalks.get(name) || [];
+    for (let i = 0; i < sides.length; i++) {
+      if (sides[i].id !== pageId) continue;
+      for (let j = i + 1; j < sides.length; j++) {
+        if (player.seen && player.seen[sides[j].id]) continue;
+        if (blocked(player, sides[j])) return sides[j].ask || sides[i].id;
+        return sides[j].id;
+      }
+      return '';
+    }
+  }
+  return nextTalk(player, text);
 }
 
 function nextTalk(player, text) {
@@ -217,7 +250,7 @@ function nextTalk(player, text) {
     if (name === '船夫' && row.order <= 78 && player.step !== 'boat' && player.step !== 'changan') continue;
     if (row.order <= 78 && name !== '船夫') continue;
     if (player.seen && player.seen[row.id]) continue;
-    if (row.need && tallyOf(player, row.need.name) < row.need.n) return row.ask || '';
+    if (blocked(player, row)) return row.ask || (i > 0 ? mains[i - 1].id : '');
     return row.id;
   }
   const sides = sideTalks.get(name) || [];
@@ -226,7 +259,9 @@ function nextTalk(player, text) {
     const row = sides[i];
     if (player.seen && player.seen[row.id]) continue;
     const hit = owned.some((q) => row.blob.indexOf(coreName(q)) >= 0 && coreName(q).length >= 2);
-    if (hit) return row.id;
+    if (!hit) continue;
+    if (blocked(player, row)) return row.ask || (i > 0 ? sides[i - 1].id : '');
+    return row.id;
   }
   return '';
 }
@@ -281,6 +316,7 @@ module.exports = {
   load: load,
   isTalk: isTalk,
   nextTalk: nextTalk,
+  continueFrom: continueFrom,
   actorNames: actorNames,
   actorVia: actorVia,
   costOf: costOf,

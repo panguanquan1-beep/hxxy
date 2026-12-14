@@ -281,11 +281,14 @@ function questBlurbHtml(title, line) {
 const SKILL_INFO = {
   '捕捉': { coef: 1, blurb: '', extra: '' },
   '挥砍': { coef: 2, blurb: '东海渔村强壮的渔夫多年的打猎心得', extra: '造成20~25点额外伤害' },
+  '灵蛇': { coef: 5, blurb: '灵蛇出洞 霸王枪法第一卷', extra: '攻击一个敌人，基础伤害300点，附加造成自身物理攻击上限0.35倍的额外伤害' },
+  '拔草': { coef: 4, weapon: '枪', blurb: '拔草寻蛇 霸王枪法第二卷', extra: '攻击多个目标，基础伤害200点，附加造成自身物理攻击上限0.2倍的额外伤害' },
 };
+const CAST_PAGE = { '挥砍': 'cast-slash', '灵蛇': 'cast-snake', '拔草': 'cast-grass' };
 
 function skillHtml(player) {
   const learned = (player && player.skills) || [];
-  const order = ['捕捉', '挥砍'].filter((name) => learned.indexOf(name) >= 0);
+  const order = ['捕捉', '挥砍', '灵蛇', '拔草'].filter((name) => learned.indexOf(name) >= 0);
   let view = player && player.skillView;
   if (order.indexOf(view) < 0) view = order[0] || '';
   const lines = ['[我的技能]<br>'];
@@ -294,14 +297,14 @@ function skillHtml(player) {
     lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
     return wrapBody(lines.join('\n'));
   }
-  const info = SKILL_INFO[view];
+  const info = SKILL_INFO[view] || { coef: 1, blurb: '', extra: '' };
   const isDefault = player.defaultSkill === view;
   lines.push(game.esc(view) + (isDefault ? '(默认)' : '') + '<br>');
   if (info.blurb) lines.push(game.esc(info.blurb) + '<br>');
   if (info.extra) lines.push(game.esc(info.extra) + '<br>');
   lines.push('技能等级:1<br>');
   lines.push('伤害系数:' + info.coef + '<br>');
-  lines.push('兵器类型:任意<br>');
+  lines.push('兵器类型:' + (info.weapon || '任意') + '<br>');
   lines.push('技能熟练度:0<br>');
   lines.push('<a href="gCmd.do?cmd=hold">查看被动心法</a><br>');
   lines.push('=====================<br>');
@@ -367,17 +370,17 @@ function routePlayer(session, hit) {
     player.skillFlash = '';
     return 'skills';
   }
-  if (text === '挥砍' && game.hasSkill(player, '挥砍')) {
+  if (CAST_PAGE[text] && game.hasSkill(player, text)) {
     const here = pages[hit.pageId];
     const onFight = player.fighting || (here && (here.links || []).some((link) => link[1] === '普攻'));
     if (onFight) {
       if (!player.fighting) player.fighting = '战斗';
-      player.fightBack = hit.pageId || player.fightPage || '';
+      player.fightBack = hit.pageId || '';
       player.fightPage = player.fightBack;
-      return 'cast-slash';
+      return CAST_PAGE[text];
     }
   }
-  const skillLink = String(text).match(/^(?:\d+\.)?(挥砍|捕捉)(?:\(\d+\))?(?:\(默认\))?$/);
+  const skillLink = String(text).match(/^(?:\d+\.)?(挥砍|捕捉|灵蛇|拔草)(?:\(\d+\))?(?:\(默认\))?$/);
   if (skillLink && game.hasSkill(player, skillLink[1])) {
     player.skillView = skillLink[1];
     player.skillFlash = '';
@@ -422,6 +425,21 @@ function routePlayer(session, hit) {
   if (via && pages[via] && via !== hit.pageId) return via;
   const hasEdge = hit.index >= 0 && !!edges[hit.pageId + ':' + hit.index];
   if (!hasEdge) {
+    const rel = (pages[hit.pageId] && pages[hit.pageId].rel) || '';
+    if (text === '拜师' && rel.indexOf('q088-门派') >= 0 && hit.index === 1) {
+      return relPage('quest-pages/q089-拜师_拜师将军府.html');
+    }
+    if (text === '铁算盘' || text === '相记银庄' || text.indexOf('返回铁算盘') === 0) {
+      return relPage('quest-pages/q893-银庄铁算盘_铁算盘_开户存钱_.html');
+    }
+    if (text === '存取物品' || text === '仓库') {
+      return relPage('quest-pages/q892-银庄存取物品_存取物品.html');
+    }
+    const go = String(text).match(/^(?:去|进入)(.+)$/);
+    if (go) {
+      const dest = canonical.get(normLoc(go[1]));
+      if (dest) return dest.id;
+    }
     const bare = String(text).replace(/^【|】$/g, '');
     const mobHit = mobPage.get(text) || mobPage.get(bare);
     if (mobHit && pages[mobHit] && mobHit !== hit.pageId) return mobHit;
@@ -463,7 +481,7 @@ function routePlayer(session, hit) {
   if (text === '返回游戏' || text === '逃跑') player.fighting = '';
   let pokePage = hit.pageId;
   let pokeIndex = hit.index;
-  if (text === '普攻' && hit.pageId === 'cast-slash' && player.fightBack && pages[player.fightBack]) {
+  if (text === '普攻' && String(hit.pageId).indexOf('cast-') === 0 && player.fightBack && pages[player.fightBack]) {
     const links = pages[player.fightBack].links || [];
     for (let i = 0; i < links.length; i++) {
       if (links[i][1] === '普攻') {
@@ -564,7 +582,7 @@ function npcPage(player, text, hit) {
     if (cur.includes('你是说这个吗')) return relPage('quest-pages/q078-船夫对话_继续.html');
     const edge = hit.index >= 0 ? edges[hit.pageId + ':' + hit.index] : '';
     if (edge && pages[edge]) return edge;
-    const follow = world.nextTalk(player, cur);
+    const follow = world.continueFrom(player, hit.pageId, cur);
     if (follow && follow !== hit.pageId) return follow;
   }
   const later = world.nextTalk(player, text);
@@ -630,6 +648,8 @@ for (const groupName of ['支线', '每日', '赏金', '副本', '关键']) {
   publishPage('board-' + groupName, wrapBody('当前的可接任务有：<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 }
 publishPage('cast-slash', wrapBody('你使用了挥砍<br>\n造成20~25点额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
+publishPage('cast-snake', wrapBody('你使用了灵蛇<br>\n攻击一个敌人，基础伤害300点，附加造成自身物理攻击上限0.35倍的额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
+publishPage('cast-grass', wrapBody('你使用了拔草<br>\n攻击多个目标，基础伤害200点，附加造成自身物理攻击上限0.2倍的额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
 
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -797,8 +817,12 @@ function boardHtml(group) {
 function render(session, pageId, banner) {
   if (pageId === 'board') publishPage('board', boardHtml(''));
   if (pageId.indexOf('board-') === 0) publishPage(pageId, boardHtml(pageId.slice(6)));
-  if (pageId === 'cast-slash') {
-    publishPage('cast-slash', wrapBody('你使用了挥砍<br>\n造成20~25点额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
+  if (CAST_PAGE[pageId] || pageId === 'cast-slash' || pageId === 'cast-snake' || pageId === 'cast-grass') {
+    const castName = pageId === 'cast-snake' ? '灵蛇' : (pageId === 'cast-grass' ? '拔草' : '挥砍');
+    const info = SKILL_INFO[castName];
+    if (pageId.indexOf('cast-') === 0 && info) {
+      publishPage(pageId, wrapBody('你使用了' + castName + '<br>\n' + info.extra + '<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
+    }
   }
   if (pageId === 'skills') {
     publishPage('skills', skillHtml(session.player));
@@ -820,8 +844,12 @@ function render(session, pageId, banner) {
     }
     if (extra.length) html = html.replace('请选择出口', extra.join('\n') + '\n请选择出口');
   }
-  if (session.player && game.hasSkill(session.player, '挥砍') && /普攻<\/a>/.test(html) && !/挥砍<\/a>/.test(html)) {
-    html = html.replace(/(<a\b[^>]*>)普攻(<\/a>)/, '<a href="gCmd.do?cmd=hold">挥砍</a> | $1普攻$2');
+  if (session.player && /普攻<\/a>/.test(html)) {
+    const casts = ['拔草', '灵蛇', '挥砍'].filter((name) => game.hasSkill(session.player, name) && html.indexOf(name + '</a>') < 0);
+    if (casts.length) {
+      const links = casts.map((name) => '<a href="gCmd.do?cmd=hold">' + name + '</a>').join(' | ');
+      html = html.replace(/(<a\b[^>]*>)普攻(<\/a>)/, links + ' | $1普攻$2');
+    }
   }
   if (session.player && /你赢了/.test(html) && !session.player.fighting) session.player.fighting = '战斗';
   if (session.player) game.absorbCombat(session.player, pageId, html);
