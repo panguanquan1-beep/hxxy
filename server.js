@@ -104,6 +104,8 @@ const bagId = findRel('pages/w011-wupin.html');
 const auctionId = findRel('pages/w033-zahuo.html');
 const marketId = findRel('pages/w034-zonghe.html');
 const auctionMineId = findRel('pages/w036-shop-我拍卖的物品.html');
+const mallId = findRel('quest-pages/q816-商城79_商城.html');
+const shopAllId = findRel('pages/w035-shop-全部(406).html');
 const sleepPoorId = findRel('quest-pages/q213-睡觉_10万银两_睡觉_10万银两_.html');
 const sellPrice = new Map();
 for (const id of Object.keys(pages)) {
@@ -143,6 +145,12 @@ const questPage = new Map();
 const attackPage = new Map();
 const winByMob = new Map();
 const mobPage = new Map();
+const viewPage = new Map();
+const bagPages = new Set();
+const shopPages = new Set();
+const groundPages = new Set();
+const buyPage = new Map();
+const articleOf = new Map();
 
 for (const id of Object.keys(pages)) {
   if (id.startsWith('qd-')) continue;
@@ -179,20 +187,47 @@ for (const id of Object.keys(pages)) {
     const m = html.match(/\[我的物品\](?:<br\s*\/?>|\s)*([^<]{1,40})<br/i);
     if (m) itemPage.set(m[1].trim(), id);
   }
+  if (html.includes('[我的物品]') && html.includes('购买+5')) {
+    const m = html.match(/\[我的物品\](?:<br\s*\/?>|\s)*([^<]{1,40})<br/i);
+    if (m && !buyPage.has(m[1].trim())) buyPage.set(m[1].trim(), id);
+  }
+  if (/ps:到主线|著作权人:/.test(html)) {
+    const links = page.links || [];
+    for (let i = 0; i < links.length; i++) {
+      const t = links[i][1] || '';
+      if (t.indexOf('等级升级篇') >= 0 && !articleOf.has(t)) articleOf.set(t, id);
+    }
+  }
   if (html.includes('[我的任务]') && !/<a\b[^>]*>\s*\d+\./.test(html)) {
     const m = html.match(/\[我的任务\](?:<br\s*\/?>|\s)*([^<]{1,40})<br/i);
     if (m && !/^\d+\./.test(m[1].trim())) questPage.set(m[1].trim(), id);
   }
+  if (/你身上有|你身上没有/.test(html) && !/请选择你要购买/.test(html)) bagPages.add(id);
+  if (/请选择你要购买|\[综合超市\]/.test(html)) shopPages.add(id);
+  if (html.includes('地上掉落')) groundPages.add(id);
+  if (html.includes('返回战斗') && /等级:\d+级/.test(html) && /体力:\d+\//.test(html)) {
+    const nm = html.match(/<p>\s*([^<\n]{1,24})<br/i);
+    if (nm) {
+      const name = nm[1].replace(/&nbsp;/g, '').trim();
+      const bare = name.replace(/^【|】$/g, '');
+      if (name && !viewPage.has(name)) viewPage.set(name, id);
+      if (bare && !viewPage.has(bare)) viewPage.set(bare, id);
+    }
+  }
   if (!/请选择出口/.test(head) && /自己:/.test(head) && /普攻/.test(head)) {
-    const mob = head.match(/([\u4e00-\u9fff]{1,8})\[/);
+    const mob = head.match(/(【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/);
     const vit = head.match(/生命\((\d+)\/(\d+)\)/);
     if (mob && vit) {
       const cur = Number(vit[1]);
       const max = Number(vit[2]);
       const start = cur === max && !/一拳|你赢了|经验\+/.test(head);
-      const key = '攻击' + mob[1];
-      if (!attackPage.has(key)) attackPage.set(key, []);
-      attackPage.get(key).push({ id, max, start });
+      const bare = mob[1].replace(/^【|】$/g, '');
+      const keys = ['攻击' + mob[1], '攻击' + bare];
+      for (let k = 0; k < keys.length; k++) {
+        if (keys[k] === keys[k - 1]) continue;
+        if (!attackPage.has(keys[k])) attackPage.set(keys[k], []);
+        attackPage.get(keys[k]).push({ id, max, start });
+      }
     }
   }
   if (!html.includes('请选择出口')) {
@@ -232,6 +267,33 @@ for (const id of Object.keys(pages)) {
   const rel = pages[id] && pages[id].rel;
   if (rel && !relBy.has(rel)) relBy.set(rel, id);
 }
+const nextOf = new Map();
+const prevOf = new Map();
+for (const id of Object.keys(pages)) {
+  const links = (pages[id] && pages[id].links) || [];
+  for (let i = 0; i < links.length; i++) {
+    const label = links[i][1] || '';
+    if (label !== '下.页' && label !== '下页') continue;
+    const dest = edges[id + ':' + i];
+    if (!dest || !pages[dest] || nextOf.has(id)) continue;
+    nextOf.set(id, dest);
+    if (!prevOf.has(dest)) prevOf.set(dest, id);
+  }
+}
+const nearMap = new Map();
+for (const [key, dirs] of exitMap) {
+  const names = Object.keys(dirs);
+  for (let i = 0; i < names.length; i++) {
+    const nxt = dirs[names[i]];
+    if (!nxt) continue;
+    if (!nearMap.has(key)) nearMap.set(key, []);
+    if (!nearMap.has(nxt)) nearMap.set(nxt, []);
+    nearMap.get(key).push(nxt);
+    nearMap.get(nxt).push(key);
+  }
+}
+const FISH_HUB = '渔村广场';
+const STREET_HUB = '十字街头';
 
 function coordNeighbor(loc, dir) {
   const m = String(loc || '').match(/^(.*)\((\d+),(\d+)\)$/);
@@ -248,7 +310,31 @@ function coordNeighbor(loc, dir) {
   return canonical.has(normLoc(name)) ? name : '';
 }
 
-function turnPage(pageId, text) {
+function chainPage(pageId, text) {
+  if (text === '下.页' || text === '下页') return nextOf.get(pageId) || '';
+  if (text === '上.页' || text === '上页' || text === '上一页') return prevOf.get(pageId) || '';
+  if (text === '首页') {
+    let cur = pageId;
+    const seen = new Set();
+    while (prevOf.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      cur = prevOf.get(cur);
+    }
+    return cur !== pageId ? cur : '';
+  }
+  if (text === '末页') {
+    let cur = pageId;
+    const seen = new Set();
+    while (nextOf.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      cur = nextOf.get(cur);
+    }
+    return cur !== pageId ? cur : '';
+  }
+  return '';
+}
+
+function fileTurn(pageId, text) {
   const rel = (pages[pageId] && pages[pageId].rel) || '';
   const pm = rel.match(/^(.*?)-p(\d+)\.html$/);
   if (!pm) return '';
@@ -257,16 +343,143 @@ function turnPage(pageId, text) {
   let to = 0;
   if (text === '下.页' || text === '下页') to = n + 1;
   else if (text === '上.页' || text === '上页' || text === '上一页') to = n - 1;
-  else if (text === '首页') to = 1;
-  else if (text === '末页') {
+  else if (text === '首页') {
+    for (let k = 1; k < n; k++) {
+      if (relBy.has(stem + '-p' + k + '.html')) {
+        to = k;
+        break;
+      }
+    }
+  } else if (text === '末页') {
     let best = 0;
-    for (let k = 1; k < n + 40; k++) {
+    for (let k = 1; k < n + 80; k++) {
       if (relBy.has(stem + '-p' + k + '.html')) best = k;
     }
     to = best;
   }
   if (to < 1 || to === n) return '';
   return relBy.get(stem + '-p' + to + '.html') || '';
+}
+
+function turnPage(pageId, text) {
+  return chainPage(pageId, text) || fileTurn(pageId, text);
+}
+
+function cityHub(player) {
+  const start = normLoc((player && player.loc) || '村长家');
+  const dist = new Map();
+  const queue = [start];
+  dist.set(start, 0);
+  for (let q = 0; q < queue.length; q++) {
+    const cur = queue[q];
+    const next = nearMap.get(cur) || [];
+    for (let i = 0; i < next.length; i++) {
+      if (dist.has(next[i])) continue;
+      dist.set(next[i], dist.get(cur) + 1);
+      queue.push(next[i]);
+    }
+  }
+  const fish = normLoc(FISH_HUB);
+  const street = normLoc(STREET_HUB);
+  const haveFish = dist.has(fish) && canonical.has(fish);
+  const haveStreet = dist.has(street) && canonical.has(street);
+  let name = '';
+  if (haveFish && haveStreet) name = dist.get(fish) <= dist.get(street) ? fish : street;
+  else if (haveFish) name = fish;
+  else if (haveStreet) name = street;
+  else if (/长安|街头|朱雀|玄武|青龙|白虎|城南|城北|东市|西市|大雁|化生|皇宫/.test(start)) name = street;
+  else name = fish;
+  return canonical.has(name) ? name : '';
+}
+
+function bestAttack(player, label) {
+  const raw = String(label || '');
+  const bare = raw.replace(/^攻击/, '').replace(/^【|】$/g, '');
+  const keys = [];
+  function add(k) {
+    if (k && keys.indexOf(k) < 0) keys.push(k);
+  }
+  if (raw.indexOf('攻击') === 0) add(raw);
+  add('攻击' + raw);
+  add('攻击' + bare);
+  add('攻击【' + bare + '】');
+  const want = game.sheet(player).hp;
+  let best = null;
+  for (let i = 0; i < keys.length; i++) {
+    const rows = attackPage.get(keys[i]);
+    if (!rows) continue;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row.start) continue;
+      const gap = Math.abs(row.max - want);
+      if (!best || gap < best.gap || (gap === best.gap && row.id < best.id)) {
+        best = { gap, id: row.id, name: bare };
+      }
+    }
+  }
+  return best;
+}
+
+function fightFoe(pageId) {
+  const here = pages[pageId];
+  const links = (here && here.links) || [];
+  let fight = false;
+  for (let i = 0; i < links.length; i++) {
+    if (links[i][1] === '普攻' || links[i][1] === '查看') fight = true;
+  }
+  if (!fight) return '';
+  let html = '';
+  try { html = readPage(pageId); } catch (e) { html = ''; }
+  const mob = html.match(/(【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/);
+  return mob ? mob[1].replace(/^【|】$/g, '') : '';
+}
+
+const EQUIP_NAMES = new Set(['短剑', '鱼巾', '破皮靴', '牛皮鞋', '〖玄冰头盔〗']);
+const HEAL_NAMES = new Set(['饭团', '清酒', '金创药', '云南白药', '混元丹', '灵丹', '桂花酒', '冰糖葫芦', '红苹果', '猕猴桃干', '苹果', '精灵果', '【精灵果】']);
+const BOOK_NAMES = new Set(['回城卷', '打猎心得', '宠物指南', '【休战符】', '【剧场票】']);
+const QUEST_ITEM_NAMES = new Set(['村长的信', '〖妖气石〗', '妖气的结晶']);
+
+function bagKind(name) {
+  if (EQUIP_NAMES.has(name)) return 'equip';
+  if (/蟠桃|礼包/.test(name)) return 'other';
+  if (HEAL_NAMES.has(name) || /药$|丹|酒$|葫芦|苹果|果$|箱$/.test(name)) return 'heal';
+  if (BOOK_NAMES.has(name) || (/卷|符|票/.test(name) && name.indexOf('经验卷') < 0)) return 'book';
+  if (/宝石|镶/.test(name) && name.indexOf('箱') < 0) return 'gem';
+  if (QUEST_ITEM_NAMES.has(name) || /的信|妖气|令$/.test(name)) return 'quest';
+  return 'other';
+}
+
+function bagNames(player, tab) {
+  const query = tab === 'find' ? String(player.bagQuery || '') : '';
+  const names = Object.keys(player.items || {}).filter((name) => {
+    if (!((player.items[name] || 0) > 0)) return false;
+    if (query) return name.indexOf(query) >= 0;
+    if (tab === 'all') return true;
+    return bagKind(name) === tab;
+  });
+  return names;
+}
+
+function bagSentence(tab, count) {
+  const word = {
+    all: '物品',
+    equip: '装备',
+    gem: '镶物',
+    heal: '药品',
+    book: '书籍',
+    quest: '任务',
+    other: '其它',
+    find: '物品',
+  }[tab] || '物品';
+  if (tab === 'other') {
+    return count ? '你身上有其它物品:' : '你身上没有任何其它';
+  }
+  if (!count && tab !== 'all' && tab !== 'find' && tab !== 'equip' && tab !== 'heal') {
+    return '你身上没有任何' + word;
+  }
+  if (!count && (tab === 'gem' || tab === 'book' || tab === 'quest')) return '你身上没有任何' + word;
+  if (!count && tab !== 'all' && tab !== 'find') return '你身上没有任何' + word;
+  return '你身上有' + word + ':';
 }
 
 function shortcutSlot(pageId, index, text) {
@@ -300,13 +513,18 @@ function hotkeyHtml(player) {
 }
 
 function hotkeyPickHtml(player) {
-  const learned = (player && player.skills) || [];
-  const names = ['普攻'].concat(['挥砍', '灵蛇', '拔草', '捕捉'].filter((n) => learned.indexOf(n) >= 0));
-  const lines = ['选择技能<br>'];
+  const names = ['普攻', '捕捉', '挥砍', '灵蛇', '拔草'];
+  const lines = [
+    '技能 <a href="gCmd.do?cmd=hold">药品</a> <a href="gCmd.do?cmd=hold">装备</a> <a href="gCmd.do?cmd=hold">其它</a><br>',
+    '请选择指定的技能作为快捷键以便在战斗中直接使用<br>',
+  ];
   for (let i = 0; i < names.length; i++) {
-    lines.push('<a href="gCmd.do?cmd=hold" data-act="sethot:' + names[i] + '">' + names[i] + '</a><br>');
+    const name = names[i];
+    const label = name === '普攻' ? '普攻' : name + '(1)';
+    lines.push('<a href="gCmd.do?cmd=hold" data-act="sethot:' + name + '">' + label + '</a><br>');
   }
-  lines.push('<a href="gCmd.do?cmd=hold">返回</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold">返回快捷键设置</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
   return wrapBody(lines.join('\n'));
 }
 
@@ -454,6 +672,222 @@ function sceneFor(player) {
   return gameId;
 }
 
+function cleanLine(s) {
+  return decodeText(String(s).replace(/<[^>]+>/g, '')).replace(/\u00a0/g, ' ').replace(/\s+/g, '');
+}
+
+function aroundLink(html, index) {
+  const re = /<a\b[^>]*>[\s\S]*?<\/a>/gi;
+  const marks = [];
+  let m;
+  while ((m = re.exec(html))) marks.push({ start: m.index, end: m.index + m[0].length });
+  if (!marks[index]) return null;
+  const start = marks[index].start;
+  const end = marks[index].end;
+  const prevBr = html.lastIndexOf('<br', start);
+  const from = prevBr < 0 ? html.indexOf('<p') : html.indexOf('>', prevBr) + 1;
+  const nextBr = html.indexOf('<br', end);
+  const to = nextBr < 0 ? html.length : nextBr;
+  return {
+    before: cleanLine(html.slice(Math.max(0, from), start)),
+    after: cleanLine(html.slice(end, to)),
+  };
+}
+
+function parseDeal(before, after) {
+  const paren = String(before || '').match(/^(.*?)[（(]([【〖][^】〗]+[】〗])x(\d+)[）)]$/);
+  if (paren) {
+    let gainName = '';
+    const gainItem = paren[1].match(/[【〖][^】〗]+[】〗]/);
+    if (gainItem) gainName = gainItem[0];
+    else gainName = paren[1].replace(/[★*]/g, '').replace(/^.*?购买/, '');
+    if (gainName && gainName !== paren[2]) {
+      return { pay: paren[2], payN: Number(paren[3]), gain: gainName, gainN: 1 };
+    }
+  }
+  const use = String(before || '').match(/使用([【〖][^】〗]+[】〗])兑换([【〖][^】〗]+[】〗])x(\d+)/);
+  if (use) return { pay: use[1], payN: 1, gain: use[2], gainN: Number(use[3]) };
+  const cost = String(before || '').match(/([【〖][^】〗]+[】〗])x(\d+)$/);
+  if (cost) {
+    const head = before.slice(0, cost.index).replace(/[-—–]+/g, '').replace(/[（(]\d+[）)]/g, '');
+    const gainItem = head.match(/[【〖][^】〗]+[】〗]/);
+    if (gainItem && gainItem[0] !== cost[1]) {
+      return { pay: cost[1], payN: Number(cost[2]), gain: gainItem[0], gainN: 1 };
+    }
+  }
+  const rightParen = String(after || '').match(/^[（(]([【〖][^】〗]+[】〗])x(\d+)[）)]/);
+  const left = String(before || '').match(/([【〖][^】〗]+[】〗])x(\d+)$/);
+  if (rightParen) {
+    const gainItem = (left && left[1]) || ((String(before || '').match(/[【〖][^】〗]+[】〗]/) || [])[0]);
+    const gainN = left ? Number(left[2]) : 1;
+    if (gainItem && gainItem !== rightParen[1]) {
+      return { pay: rightParen[1], payN: Number(rightParen[2]), gain: gainItem, gainN: gainN };
+    }
+  }
+  const rightItem = String(after || '').match(/^([【〖][^】〗]+[】〗])(?:x(\d+))?/);
+  if (left && rightItem && left[1] !== rightItem[1]) {
+    return {
+      pay: rightItem[1],
+      payN: rightItem[2] ? Number(rightItem[2]) : 1,
+      gain: left[1],
+      gainN: Number(left[2]),
+    };
+  }
+  return null;
+}
+
+function applyDeal(player, deal) {
+  if (!player || !deal) return false;
+  const items = player.items || (player.items = {});
+  const paySilver = deal.pay === '银两';
+  const have = paySilver ? (player.silver || 0) : (items[deal.pay] || 0);
+  if (have < deal.payN) return false;
+  if (paySilver) player.silver -= deal.payN;
+  else {
+    items[deal.pay] -= deal.payN;
+    if (items[deal.pay] <= 0) delete items[deal.pay];
+  }
+  items[deal.gain] = (items[deal.gain] || 0) + deal.gainN;
+  return true;
+}
+
+function exchangeDeal(pageId, index) {
+  let html = '';
+  try { html = readPage(pageId); } catch (e) { return null; }
+  const ctx = aroundLink(html, index);
+  if (!ctx) return null;
+  return parseDeal(ctx.before, ctx.after);
+}
+
+function claimTarget(player, line) {
+  if (!player.claimed) player.claimed = {};
+  const day = game.clockNow().stamp.slice(0, 10);
+  const done = findRel('quest-pages/q686-如意特权_领取_0_领取_.html');
+  if (/vip仙丹[（(]血[）)]/.test(line)) {
+    if (player.claimed['vip-blood'] === day) return done || 'stay';
+    player.claimed['vip-blood'] = day;
+    return findRel('quest-pages/q684-如意特权_领取_0_领取_.html') || 'stay';
+  }
+  if (/vip仙丹[（(]防[）)]/.test(line)) {
+    if (player.claimed['vip-def'] === day) return done || 'stay';
+    player.claimed['vip-def'] = day;
+    return findRel('quest-pages/q685-如意特权_领取_1_领取_.html') || 'stay';
+  }
+  if (/仓库上限/.test(line)) {
+    if (player.claimed['vip-wh'] === day) return done || 'stay';
+    player.claimed['vip-wh'] = day;
+    player.warehouseMax = (player.warehouseMax || 1075) + 10000;
+    return 'stay';
+  }
+  const levelPages = [
+    [/(?:^|[^0-9])10级|绝版法宝/, 'quest-pages/q081-10级法宝_领取.html', 'lv10'],
+    [/(?:^|[^0-9])20级/, 'quest-pages/q168-20级奖励_20级领取.html', 'lv20'],
+    [/(?:^|[^0-9])30级/, 'quest-pages/q316-30级奖励_30级领取.html', 'lv30'],
+    [/(?:^|[^0-9])40级/, 'quest-pages/q541-40级领取_领取.html', 'lv40'],
+    [/(?:^|[^0-9])50级/, 'quest-pages/q703-50级领取仙魔灵丹_领取.html', 'lv50'],
+    [/(?:^|[^0-9])79级/, 'quest-pages/q782-79级领取_领取.html', 'lv79'],
+    [/(?:^|[^0-9])60级/, 'quest-pages/q782-79级领取_领取.html', 'lv60'],
+  ];
+  for (let i = 0; i < levelPages.length; i++) {
+    if (!levelPages[i][0].test(line)) continue;
+    const key = levelPages[i][2];
+    if (player.claimed[key] === 'once') return 'stay';
+    player.claimed[key] = 'once';
+    return findRel(levelPages[i][1]) || 'stay';
+  }
+  return '';
+}
+
+function parseWan(s) {
+  const m = String(s || '').match(/^(?:(\d+)万)?(\d+)$/);
+  if (!m) return 0;
+  return (m[1] ? Number(m[1]) * 10000 : 0) + Number(m[2]);
+}
+
+function finishBuy(player, count) {
+  const buy = player && player.buy;
+  const n = Math.floor(Number(count) || 0);
+  if (!buy || n < 1) return 'buy-now';
+  const cost = buy.unit * n;
+  if ((player.silver || 0) < cost) return 'buy-now';
+  player.silver -= cost;
+  const items = player.items || (player.items = {});
+  items[buy.name] = (items[buy.name] || 0) + n;
+  player.buyFlash = '你花了' + cost + '两银两购买了' + buy.name + 'x' + n;
+  return buy.from && pages[buy.from] ? buy.from : (shopAllId || 'buy-now');
+}
+
+function buyHtml(player) {
+  const buy = (player && player.buy) || { name: '', unit: 0 };
+  const lines = [
+    '[我的物品]<br>',
+    game.esc(buy.name) + '<br>',
+    '你身上有银两:' + ((player && player.silver) || 0) + '两<br>',
+    '负重:' + ((player && player.carry) || 0) + '/' + ((player && player.carryMax) || 21000) + '<br>',
+    '<a href="gCmd.do?cmd=hold">购买+5</a><br>',
+    '<a href="gCmd.do?cmd=hold">购买+10</a><br>',
+    '<a href="gCmd.do?cmd=hold">购买+20</a><br>',
+    '<form action="gCmd.do?cmd=hold" method="post">',
+    '请输入你要购买的数量：<input name="count" type="text" value="1" maxlength="5"><br>',
+    '<input name="submit" type="submit" title="购买" value="购买">',
+    '</form><br>',
+    '<a href="gCmd.do?cmd=hold">返回列表</a><br>',
+    '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>',
+  ];
+  return wrapBody(lines.join('\n'));
+}
+
+function equipPickHtml(player) {
+  const slot = (player && player.equipPick) || '';
+  const lines = ['[我的装备]<br>', game.esc(slot) + '<br>'];
+  const names = Object.keys((player && player.items) || {});
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
+    if (!(player.items[name] > 0)) continue;
+    if (SLOT_OF[name] !== slot) continue;
+    lines.push('<a href="gCmd.do?cmd=hold" data-act="equip:' + game.esc(name) + '">' + game.esc(name) + '</a><br>');
+  }
+  lines.push('<a href="gCmd.do?cmd=hold">返回</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
+const SLOT_OF = {
+  '短剑': '兵器',
+  '鱼巾': '头戴',
+  '破皮靴': '脚穿',
+  '牛皮鞋': '脚穿',
+  '〖玄冰头盔〗': '头戴',
+};
+
+function directionShown(pageId, text) {
+  const links = (pages[pageId] && pages[pageId].links) || [];
+  for (let i = 0; i < links.length; i++) {
+    if ((links[i][1] || '') !== text) continue;
+    if (edges[pageId + ':' + i]) return true;
+  }
+  const mv = String(text).match(/^(上|下|左|右):(.+)$/);
+  if (mv) return !!canonical.get(normLoc(mv[2]));
+  if (/^(上|下|左|右)$/.test(text)) {
+    const loc = normLoc((pages[pageId] && pages[pageId].loc) || '');
+    if (!loc) return false;
+    const named = (exitMap.get(loc) || {})[text];
+    const destName = named || coordNeighbor(loc, text);
+    return !!(destName && canonical.get(normLoc(destName)));
+  }
+  return true;
+}
+
+function hideDeadDirections(html, pageId) {
+  if (!pages[pageId]) return html;
+  return html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (full, attrs, inner) => {
+    const text = linkText(inner);
+    if (!/^(?:上|下|左|右)(?::|$)/.test(text)) return full;
+    if (directionShown(pageId, text)) return full;
+    return '';
+  });
+}
+
 function routePlayer(session, hit) {
   const player = session.player;
   if (!player || !player.entered) return '';
@@ -465,8 +899,31 @@ function routePlayer(session, hit) {
     if (dest) return dest.id;
   }
   if (text === '状态' || text === '我的状态') return statusId;
+  if (text === '返回列表' && hit.pageId === 'buy-now' && player.buy && player.buy.from && pages[player.buy.from]) {
+    return player.buy.from;
+  }
   if (text === '物品' || text === '我的物品' || text === '返回列表') return bagId;
-  if (text === '任务' || text === '返回任务列表') return questId;
+  if (text === '返回任务列表') return questId;
+  if (text === '任务') {
+    if (bagPages.has(hit.pageId) || String(hit.pageId).indexOf('bag-') === 0) return 'bag-quest';
+    return questId;
+  }
+  if (text === '快速回城') {
+    const hub = cityHub(player);
+    if (hub) {
+      const items = player.items || (player.items = {});
+      if ((items['回城卷'] || 0) > 0) {
+        items['回城卷'] -= 1;
+        if (items['回城卷'] <= 0) delete items['回城卷'];
+        player.returnFlash = '失去回城卷x1';
+      }
+      player.fighting = '';
+      player.loc = hub;
+      const dest = canonical.get(hub);
+      if (dest) return dest.id;
+    }
+  }
+  if (text === '商城' && mallId) return mallId;
   if (text === '我的装备') return equipId;
   if (text === '技能') {
     const learned = player.skills || [];
@@ -499,6 +956,8 @@ function routePlayer(session, hit) {
     return 'skills';
   }
   if (text === '返回' && hit.pageId === 'hotkey-pick') return 'hotkeys';
+  if (text === '返回快捷键设置') return 'hotkeys';
+  if (text === '返回' && hit.pageId === 'equip-pick') return equipId;
   if (text === '刷新' || text === '返回游戏' || text === '返回场景') {
     if (text === '返回游戏' || text === '返回场景') player.fighting = '';
     return sceneFor(player);
@@ -572,12 +1031,101 @@ function routePlayer(session, hit) {
     }
     return 'sell';
   }
+  if (text === '全部' && shopPages.has(hit.pageId) && shopAllId) return shopAllId;
+  const bagTabNow = { '全部': 'all', '镶物': 'gem', '药品': 'heal', '书籍': 'book', '其它': 'other' }[text];
+  if (bagTabNow) return 'bag-' + bagTabNow;
+  if (text === '装备' && (bagPages.has(hit.pageId) || String(hit.pageId).indexOf('bag-') === 0)) return 'bag-equip';
+  const noEdgeYet = !(hit.index >= 0 && edges[hit.pageId + ':' + hit.index]);
+  if (noEdgeYet) {
+    const priceLink = String(text).match(/^\d+\.(.+)\(((?:\d+万)?\d+)两\)$/);
+    if (priceLink) {
+      const name = priceLink[1];
+      const unit = parseWan(priceLink[2]);
+      player.buy = { name: name, unit: unit, from: hit.pageId };
+      if (buyPage.has(name)) return buyPage.get(name);
+      return 'buy-now';
+    }
+    const pack = String(text).match(/^\d+\.(.+)x(\d+)$/);
+    if (pack && text.indexOf('两') < 0) {
+      if (itemPage.has(pack[1])) return itemPage.get(pack[1]);
+      return detailId(pack[1]);
+    }
+    if (text === '兑换' || text === '批量兑换' || text === '批量使用' || text === '【兑换】') {
+      const deal = exchangeDeal(hit.pageId, hit.index);
+      if (deal) {
+        applyDeal(player, deal);
+        return hit.pageId;
+      }
+    }
+    if (text === '领取' || text === '【领取】') {
+      let html = '';
+      try { html = readPage(hit.pageId); } catch (e) { html = ''; }
+      const ctx = aroundLink(html, hit.index);
+      const dest = claimTarget(player, (ctx && ctx.before) || '');
+      if (dest === 'stay') return hit.pageId;
+      if (dest && pages[dest]) return dest;
+    }
+    if (text === '选择') {
+      let html = '';
+      try { html = readPage(hit.pageId); } catch (e) { html = ''; }
+      if (html.indexOf('快捷键') >= 0) {
+        const links = (pages[hit.pageId] && pages[hit.pageId].links) || [];
+        let n = 0;
+        for (let i = 0; i <= hit.index; i++) if ((links[i][1] || '') === '选择') n += 1;
+        player.hotkeyPick = String(n || 1);
+        return 'hotkey-pick';
+      }
+    }
+    const plus = String(text).match(/^购买\+(\d+)$/);
+    if (plus && player.buy && player.buy.unit) {
+      const dest = finishBuy(player, Number(plus[1]));
+      if (!player.buyFlash && hit.pageId !== 'buy-now' && pages[hit.pageId]) return hit.pageId;
+      return dest;
+    }
+    const tp = String(text).match(/^快速传送:(.+)$/);
+    if (tp) {
+      const place = tp[1] === '新手训练员' ? '十字街头' : (tp[1] === '西域商人' ? '朱雀大街' : '');
+      const dest = place && canonical.get(place);
+      if (dest) {
+        player.fighting = '';
+        player.loc = place;
+        return dest.id;
+      }
+    }
+    if (articleOf.has(text)) return articleOf.get(text);
+  }
+  if (!CAST_PAGE[text] && text.indexOf('攻击') !== 0 && text.length <= 16 && !/^(上|下|左|右)/.test(text) && !/[:：]/.test(text)) {
+    let edgeIsFight = false;
+    if (hit.index >= 0 && edges[hit.pageId + ':' + hit.index]) {
+      const edgeId = edges[hit.pageId + ':' + hit.index];
+      const edgeLinks = (pages[edgeId] && pages[edgeId].links) || [];
+      for (let i = 0; i < edgeLinks.length; i++) {
+        if (edgeLinks[i][1] === '普攻') edgeIsFight = true;
+      }
+    }
+    if (!edgeIsFight) {
+      const namedAtk = bestAttack(player, text);
+      if (namedAtk) {
+        player.fighting = namedAtk.name;
+        player.fightPage = namedAtk.id;
+        return namedAtk.id;
+      }
+    }
+  }
   const npc = npcPage(player, text, hit);
   if (npc) return npc;
   const via = world.actorVia(player.loc, text);
   if (via && pages[via] && via !== hit.pageId) return via;
   const hasEdge = hit.index >= 0 && !!edges[hit.pageId + ':' + hit.index];
   if (!hasEdge) {
+    if (hit.pageId === 'shop-find' && player.shopFrom && pages[player.shopFrom]) {
+      const shopLinks = pages[player.shopFrom].links || [];
+      for (let i = 0; i < shopLinks.length; i++) {
+        if ((shopLinks[i][1] || '') !== text) continue;
+        const edge = edges[player.shopFrom + ':' + i];
+        if (edge && pages[edge]) return edge;
+      }
+    }
     const rel = (pages[hit.pageId] && pages[hit.pageId].rel) || '';
     if (text === '拜师' && rel.indexOf('q088-门派') >= 0 && hit.index === 1) {
       return relPage('quest-pages/q089-拜师_拜师将军府.html');
@@ -599,6 +1147,38 @@ function routePlayer(session, hit) {
       const dest = canonical.get(normLoc(go[1]));
       if (dest) return dest.id;
     }
+    if (text === '查看') {
+      const foe = player.fighting && player.fighting !== '战斗' ? player.fighting : fightFoe(hit.pageId);
+      const view = foe && (viewPage.get(foe) || viewPage.get('【' + foe + '】'));
+      if (view) {
+        if (!player.fightPage) player.fightPage = hit.pageId;
+        return view;
+      }
+    }
+    if (text === '返回战斗') {
+      const back = player.fightPage || player.fightBack || '';
+      if (back && pages[back]) return back;
+    }
+    if (groundPages.has(hit.pageId)) {
+      const pick = String(text).match(/^(.+)\((\d+)\)$/);
+      if (pick && Number(pick[2]) > 0 && pick[1].indexOf('地图') < 0) {
+        const name = pick[1];
+        if (!player.gather) player.gather = {};
+        const key = hit.pageId + '|' + name;
+        const left = player.gather[key] == null ? Number(pick[2]) : player.gather[key];
+        if (left > 0) {
+          const items = player.items || (player.items = {});
+          items[name] = (items[name] || 0) + 1;
+          player.gather[key] = left - 1;
+        }
+        return hit.pageId;
+      }
+    }
+    if (text === '全部' && shopPages.has(hit.pageId) && shopAllId) return shopAllId;
+    const bagTab = { '全部': 'all', '镶物': 'gem', '药品': 'heal', '书籍': 'book', '其它': 'other' }[text];
+    if (bagTab) return 'bag-' + bagTab;
+    if (text === '装备' && (bagPages.has(hit.pageId) || String(hit.pageId).indexOf('bag-') === 0)) return 'bag-equip';
+    if (text === '物品搜索') return hit.pageId;
     const bare = String(text).replace(/^【|】$/g, '');
     const mobHit = mobPage.get(text) || mobPage.get(bare);
     if (mobHit && pages[mobHit] && mobHit !== hit.pageId) return mobHit;
@@ -636,16 +1216,10 @@ function routePlayer(session, hit) {
       if (dest) return dest.id;
     }
   }
-  if (text.indexOf('攻击') === 0 && attackPage.has(text)) {
-    const want = game.sheet(player).hp;
-    let best = null;
-    for (const row of attackPage.get(text)) {
-      if (!row.start) continue;
-      const gap = Math.abs(row.max - want);
-      if (!best || gap < best.gap || (gap === best.gap && row.id < best.id)) best = { gap, id: row.id };
-    }
+  if (text.indexOf('攻击') === 0) {
+    const best = bestAttack(player, text);
     if (best) {
-      player.fighting = text.replace(/^攻击/, '').replace(/^【|】$/g, '');
+      player.fighting = best.name;
       player.fightPage = best.id;
       return best.id;
     }
@@ -717,7 +1291,7 @@ function routePlayer(session, hit) {
     if (cost && player.silver < cost) return hit.pageId;
   }
   if (!(hit.index >= 0 && edges[hit.pageId + ':' + hit.index])) {
-    if (text === '普攻' || text === '快捷' || text === '快捷(宠物)') return hit.pageId;
+    if (text === '普攻' || text === '快捷' || text === '快捷(宠物)' || CAST_PAGE[text]) return hit.pageId;
   }
   return '';
 }
@@ -905,6 +1479,12 @@ publishPage('sell', wrapBody('请选择你要卖掉的物品：<br>\n<a href="gC
 publishPage('sell-done', wrapBody('返回列表<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 publishPage('hotkeys', hotkeyHtml(null));
 publishPage('hotkey-pick', hotkeyPickHtml(null));
+publishPage('buy-now', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+publishPage('equip-pick', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+for (const tabName of ['all', 'equip', 'gem', 'heal', 'book', 'quest', 'other', 'find']) {
+  publishPage('bag-' + tabName, wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+}
+publishPage('shop-find', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -983,7 +1563,7 @@ function storyTarget(pageId, text, index) {
   return '';
 }
 
-const OUTSIDE_NAMES = new Set(['3GQQ家园社区', '返回ZUIWAP平台', '官方qq群', '修改密码']);
+const OUTSIDE_NAMES = new Set(['3GQQ家园社区', '返回ZUIWAP平台', '官方qq群', '修改密码', '丫币赞助']);
 
 function resolve(session, cmd) {
   const hit = session.cmds.get(String(cmd || '').toLowerCase());
@@ -1052,7 +1632,7 @@ function assignCmds(html, pageId, session) {
   });
   out = out.replace(/<form\b([^>]*)\baction=(["'])([\s\S]*?)\2/gi, (full, attrs, q) => {
     const cmd = fresh(session);
-    const form = /^r0[0-3]$/.test(pageId) ? 'register' : 'closed';
+    const form = /^r0[0-3]$/.test(pageId) ? 'register' : (/name="kw"/i.test(html) ? 'search' : (/name="count"/i.test(html) ? 'buy' : 'closed'));
     session.cmds.set(cmd, { kind: 'form', form, text: form === 'register' ? '注册' : '', pageId });
     const action = 'action=' + q + 'gCmd.do?cmd=' + cmd + '&amp;sid=' + session.sid + '&amp;gid=' + GID + q;
     return '<form' + attrs + action;
@@ -1101,6 +1681,82 @@ function sellDoneHtml(player) {
   );
 }
 
+function bagTabHtml(player, tab) {
+  const order = [
+    ['all', '全部'],
+    ['equip', '装备'],
+    ['gem', '镶物'],
+    ['heal', '药品'],
+    ['book', '书籍'],
+    ['quest', '任务'],
+    ['other', '其它'],
+  ];
+  const shown = order.filter((row) => row[0] !== tab);
+  const line1 = shown.slice(0, 3).map((row) => '<a href="gCmd.do?cmd=hold">' + row[1] + '</a>').join(' | ');
+  const line2 = shown.slice(3).map((row) => '<a href="gCmd.do?cmd=hold">' + row[1] + '</a>').join(' | ');
+  const names = bagNames(player, tab === 'find' ? 'find' : tab);
+  const lines = [
+    '银两:' + (player.silver || 0) + '两<br>',
+    '负重:' + (player.carry || 0) + '/' + (player.carryMax || 21000) + '<br>',
+    '仓库:' + (player.warehouse || 0) + '/' + (player.warehouseMax || 1075) + '<br>',
+    line1 + ' <br>',
+    line2 + '<br>',
+    '<form action="gCmd.do?cmd=hold" method="post">',
+    '<input name="kw" type="text"/><br>',
+    '<input name="submit" type="submit" title="物品搜索" value="物品搜索"/>',
+    '</form>',
+    bagSentence(tab === 'find' ? 'find' : tab, names.length) + '<br>',
+  ];
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
+    const label = (i + 1) + '.' + game.esc(name) + 'x' + player.items[name];
+    lines.push('<a href="gCmd.do?cmd=hold" data-act="look:' + game.esc(name) + '">' + label + '</a> <a href="gCmd.do?cmd=hold" data-act="use:' + game.esc(name) + '">使用</a><br>');
+  }
+  lines.push('<a href="gCmd.do?cmd=hold">挂牌物品列表</a><br>');
+  lines.push('----------<br>');
+  lines.push('<a href="gCmd.do?cmd=hold">我的装备</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold">我的状态</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
+function shopFindHtml(player) {
+  const from = player.shopFrom || shopAllId;
+  let html = '';
+  try { html = readPage(from); } catch (e) { html = ''; }
+  const kw = String(player.shopQuery || '');
+  const rows = [];
+  const re = /<a\b[^>]*>(\d+\.[^<]+)<\/a>/gi;
+  let found;
+  while ((found = re.exec(html))) {
+    const label = decodeText(found[1]);
+    if (kw && label.indexOf(kw) < 0) continue;
+    rows.push(label);
+  }
+  const lines = [
+    '[综合超市]<br>',
+    '<form action="gCmd.do?cmd=hold" method="post">',
+    '<input name="kw" type="text"/><br>',
+    '<input name="submit" type="submit" title="物品搜索" value="物品搜索"/>',
+    '</form>',
+    '请选择你要购买的物品：<br>',
+  ];
+  for (let i = 0; i < rows.length; i++) {
+    lines.push('<a href="gCmd.do?cmd=hold">' + game.esc(rows[i]) + '</a><br>');
+  }
+  lines.push('<a href="gCmd.do?cmd=hold">我拍卖的物品</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold">返回综合超市</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回拍卖行</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
+function detailId(name) {
+  if (itemPage.has(name)) return itemPage.get(name);
+  const id = 'item-' + crypto.createHash('md5').update(String(name)).digest('hex').slice(0, 10);
+  if (!pages[id]) publishPage(id, itemDetailHtml(name, ''));
+  return id;
+}
+
 function render(session, pageId, banner) {
   if (pageId === 'board') publishPage('board', boardHtml(''));
   if (pageId.indexOf('board-') === 0) publishPage(pageId, boardHtml(pageId.slice(6)));
@@ -1108,6 +1764,10 @@ function render(session, pageId, banner) {
   if (pageId === 'sell-done' && session.player) publishPage('sell-done', sellDoneHtml(session.player));
   if (pageId === 'hotkeys') publishPage('hotkeys', hotkeyHtml(session.player));
   if (pageId === 'hotkey-pick') publishPage('hotkey-pick', hotkeyPickHtml(session.player));
+  if (pageId.indexOf('bag-') === 0 && session.player) publishPage(pageId, bagTabHtml(session.player, pageId.slice(4)));
+  if (pageId === 'shop-find' && session.player) publishPage('shop-find', shopFindHtml(session.player));
+  if (pageId === 'buy-now' && session.player) publishPage('buy-now', buyHtml(session.player));
+  if (pageId === 'equip-pick' && session.player) publishPage('equip-pick', equipPickHtml(session.player));
   if (CAST_PAGE[pageId] || pageId === 'cast-slash' || pageId === 'cast-snake' || pageId === 'cast-grass') {
     const castName = pageId === 'cast-snake' ? '灵蛇' : (pageId === 'cast-grass' ? '拔草' : '挥砍');
     const info = SKILL_INFO[castName];
@@ -1146,6 +1806,24 @@ function render(session, pageId, banner) {
   if (session.player) game.absorbCombat(session.player, pageId, html);
   html = game.applyClock(html);
   html = game.overlayPlayer(html, session.player);
+  if (session.player && session.player.returnFlash) {
+    const line = session.player.returnFlash;
+    session.player.returnFlash = '';
+    html = html.replace(/<p>/i, '<p>' + game.esc(line) + '<br>\n');
+  }
+  if (session.player && session.player.buyFlash) {
+    const line = session.player.buyFlash;
+    session.player.buyFlash = '';
+    html = html.replace(/<p>/i, '<p>' + game.esc(line) + '<br>\n');
+  }
+  html = hideDeadDirections(html, pageId);
+  if (session.player && session.player.gather && html.includes('地上掉落')) {
+    html = html.replace(/(地上掉落:<a\b[^>]*>)([^<]+)\((\d+)\)(<\/a>)/g, (full, open, name, n, close) => {
+      const key = pageId + '|' + name;
+      if (session.player.gather[key] == null) return full;
+      return open + name + '(' + session.player.gather[key] + ')' + close;
+    });
+  }
   if (banner && banner.length) {
     html = html.replace(/<p>/i, '<p>' + banner.map(game.esc).join('<br>\n') + '<br>\n');
   }
@@ -1605,6 +2283,21 @@ function handle(req, res, raw) {
       send(res, 200, 'text/html; charset=UTF-8', show(session, 'hotkeys', null, '快捷键'), session);
       return;
     }
+    if (hit.act && hit.act.indexOf('equip:') === 0 && session.player) {
+      const name = hit.act.slice(6);
+      const slot = session.player.equipPick || '';
+      const prev = slot ? (session.player.equip[slot] || '') : '';
+      const lines = game.applyUse(session.player, name);
+      if (!lines) {
+        send(res, 200, 'text/html; charset=UTF-8', closedHtml(name), session);
+        return;
+      }
+      const banner = [];
+      if (prev && prev !== name) banner.push('你卸下了' + prev);
+      for (let i = 0; i < lines.length; i++) banner.push(lines[i]);
+      send(res, 200, 'text/html; charset=UTF-8', show(session, equipId, banner, '使用'), session);
+      return;
+    }
     if (hit.form === 'register' && req.method === 'POST') {
       const made = registerPlayer(session, raw);
       const who = made.session || session;
@@ -1632,10 +2325,35 @@ function handle(req, res, raw) {
       send(res, 200, 'text/html; charset=UTF-8', show(who, made.page), who);
       return;
     }
+    if (hit.form === 'search' && req.method === 'POST' && session.player) {
+      const kw = decodeText(new URLSearchParams(raw).get('kw') || '').trim();
+      const from = hit.pageId || session.page;
+      if (shopPages.has(from) || from === 'shop-find') {
+        session.player.shopQuery = kw;
+        session.player.shopFrom = from === 'shop-find' ? (session.player.shopFrom || shopAllId) : from;
+        send(res, 200, 'text/html; charset=UTF-8', show(session, 'shop-find', null, '物品搜索'), session);
+        return;
+      }
+      session.player.bagQuery = kw;
+      send(res, 200, 'text/html; charset=UTF-8', show(session, 'bag-find', null, '物品搜索'), session);
+      return;
+    }
+    if (hit.form === 'buy' && req.method === 'POST' && session.player) {
+      const count = decodeText(new URLSearchParams(raw).get('count') || '1');
+      const dest = finishBuy(session.player, count);
+      const back = (!session.player.buyFlash && hit.pageId && hit.pageId !== 'buy-now' && pages[hit.pageId]) ? hit.pageId : dest;
+      send(res, 200, 'text/html; charset=UTF-8', show(session, back, null, '购买'), session);
+      return;
+    }
     if (hit.act && hit.act.indexOf('use:') === 0) {
-      const used = doUse(session, hit.act.slice(4));
-      if (used.html) send(res, 200, 'text/html; charset=UTF-8', used.html, session);
-      else send(res, 200, 'text/html; charset=UTF-8', closedHtml(used.text || ''), session);
+      const name = hit.act.slice(4);
+      if (game.knownUse(name)) {
+        const used = doUse(session, name);
+        if (used.html) send(res, 200, 'text/html; charset=UTF-8', used.html, session);
+        else send(res, 200, 'text/html; charset=UTF-8', closedHtml(name), session);
+        return;
+      }
+      send(res, 200, 'text/html; charset=UTF-8', show(session, detailId(name), null, '使用'), session);
       return;
     }
     if (hit.act && hit.act.indexOf('look:') === 0) {
@@ -1650,23 +2368,48 @@ function handle(req, res, raw) {
       else send(res, 200, 'text/html; charset=UTF-8', closedHtml(hit.text || ''), session);
       return;
     }
+    const linkEdged = hit.hit && hit.hit.index >= 0 && !!edges[hit.hit.pageId + ':' + hit.hit.index];
+    if (!linkEdged && session.player && hit.text === '卸下' && hit.hit && hit.hit.slot && session.player.equip[hit.hit.slot]) {
+      const name = session.player.equip[hit.hit.slot];
+      game.unequip(session.player, hit.hit.slot);
+      send(res, 200, 'text/html; charset=UTF-8', show(session, equipId, ['你卸下了' + name], '卸下'), session);
+      return;
+    }
+    if (!linkEdged && session.player && hit.text === '使用' && hit.hit && hit.hit.slot && !session.player.equip[hit.hit.slot]) {
+      session.player.equipPick = hit.hit.slot;
+      send(res, 200, 'text/html; charset=UTF-8', show(session, 'equip-pick', null, '使用'), session);
+      return;
+    }
     if (hit.hit && session.player && hit.hit.slot && session.player.equip[hit.hit.slot]
       && hit.hit.text === session.player.equip[hit.hit.slot]) {
-      const worn = doUnequip(session, hit.hit.slot);
-      send(res, 200, 'text/html; charset=UTF-8', worn.html, session);
+      const name = session.player.equip[hit.hit.slot];
+      game.unequip(session.player, hit.hit.slot);
+      send(res, 200, 'text/html; charset=UTF-8', show(session, equipId, ['你卸下了' + name], '卸下'), session);
       return;
     }
     if ((hit.text === '使用' || (hit.hit && hit.hit.orig === '使用')) && session.player && hit.hit) {
-      const name = game.itemNameFrom(pages[hit.hit.pageId].links, hit.hit.index, readPage(hit.hit.pageId));
-      if (game.knownUse(name)) {
+      const pageLinks = (pages[hit.hit.pageId] && pages[hit.hit.pageId].links) || [];
+      const name = game.itemNameFrom(pageLinks, hit.hit.index, readPage(hit.hit.pageId));
+      const prev = hit.hit.index > 0 ? (pageLinks[hit.hit.index - 1][1] || '') : '';
+      const fromRow = /^(?:\d+\.)?.+?x\d+$/.test(prev);
+      if (name && game.knownUse(name)) {
         const used = doUse(session, name);
         if (used.html) send(res, 200, 'text/html; charset=UTF-8', used.html, session);
         else send(res, 200, 'text/html; charset=UTF-8', closedHtml(name), session);
         return;
       }
+      if (name && fromRow) {
+        send(res, 200, 'text/html; charset=UTF-8', show(session, detailId(name), null, '使用'), session);
+        return;
+      }
     }
     if (hit.page) {
       send(res, 200, 'text/html; charset=UTF-8', show(session, hit.page, null, hit.text), session);
+      return;
+    }
+    if (hit.text === '关闭') {
+      const back = session.stack.pop() || (session.player ? sceneFor(session.player) : (session.page || 'r00'));
+      send(res, 200, 'text/html; charset=UTF-8', show(session, back), session);
       return;
     }
     send(res, 200, 'text/html; charset=UTF-8', closedHtml(hit.text || ''), session);

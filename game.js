@@ -662,6 +662,7 @@ function absorbCombat(player, pageId, html) {
   const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
   if (/请选择出口/.test(text)) return;
   if (/你花了\d+两银两购买了/.test(text)) {
+    if (player.buyFlash) return;
     applyRewardText(player, text);
     return;
   }
@@ -771,7 +772,7 @@ function overlayPlayer(html, player) {
   out = out.replace(/存款为：\d+两/g, '存款为：' + (player.bank || 0) + '两');
   out = out.replace(/负重:\d+\/\d+/g, '负重:' + player.carry + '/' + player.carryMax);
   out = out.replace(/仓库:\d+\/\d+/g, '仓库:' + (player.warehouse || 0) + '/' + (player.warehouseMax || 1075));
-  if (/你身上有(物品|装备)/.test(out)) {
+  if (/你身上有(物品|装备)/.test(out) && out.indexOf('data-act="use:') < 0) {
     const equipOnly = /你身上有装备/.test(out);
     const rows = ownedRows(player, equipOnly);
     out = out.replace(
@@ -781,15 +782,21 @@ function overlayPlayer(html, player) {
   }
   if (out.includes('[我的装备]')) {
     out = out.replace(
-      /(兵器|身穿|头戴|脚穿|佩戴|手饰|徽章|国家荣耀石|阵营灵气石|混元灵魂石):(<a\b)/g,
-      (full, slot, a) => slot + ':' + a.replace('<a', '<a data-slot="' + slot + '"')
-    );
-    out = out.replace(
-      /(<a\b[^>]*data-slot="([^"]+)"[^>]*>)([\s\S]*?)(<\/a>)/g,
-      (full, open, slot, inner, close) => {
+      /(兵器|身穿|头戴|脚穿|佩戴|手饰|徽章|国家荣耀石|阵营灵气石|混元灵魂石):([\s\S]*?<br\s*\/?>)/g,
+      (full, slot, mid) => {
         const worn = player.equip[slot];
-        if (!worn) return full;
-        return open + esc(worn) + close;
+        let n = 0;
+        let tagged = mid.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/g, (a, attrs, inner) => {
+          n += 1;
+          if (!worn && n > 1) return '';
+          const body = n === 1 ? (worn ? esc(worn) : '使用') : inner;
+          return '<a data-slot="' + slot + '"' + attrs + '>' + body + '</a>';
+        });
+        if (worn && tagged.indexOf('卸下') < 0) {
+          tagged = tagged.replace(/<br\s*\/?>/i, ' | <a data-slot="' + slot + '" href="gCmd.do?cmd=hold">卸下</a><br>');
+        }
+        const gap = worn ? tagged : tagged.replace(/\s*\|\s*$/, '');
+        return slot + ':' + gap;
       }
     );
   }
