@@ -472,19 +472,54 @@ function anyFight(label) {
   return rows[0].id;
 }
 
+function placeStem(loc) {
+  return normLoc(loc).replace(/\(\d+,\d+\)$/, '');
+}
+
+function looseFight(label) {
+  const bare = String(label || '').replace(/^【|】$/g, '');
+  if (bare.length < 2) return '';
+  let best = '';
+  let bestLen = 99;
+  for (const key of attackPage.keys()) {
+    const name = String(key).replace(/^攻击/, '').replace(/^【|】$/g, '');
+    if (name.length <= bare.length || name.slice(-bare.length) !== bare) continue;
+    if (name.length >= bestLen) continue;
+    const id = anyFight(name);
+    if (!id) continue;
+    best = id;
+    bestLen = name.length;
+  }
+  return best;
+}
+
 function buildMobFallback() {
-  for (const names of sceneMob.values()) {
+  const placeDonor = new Map();
+  for (const [id, names] of sceneMob) {
+    const stem = placeStem((pages[id] && pages[id].loc) || '');
+    if (!stem || placeDonor.has(stem)) continue;
+    for (let i = 0; i < names.length; i++) {
+      const hit = anyFight(names[i]);
+      if (hit) { placeDonor.set(stem, hit); break; }
+    }
+  }
+  for (const [id, names] of sceneMob) {
     let donor = '';
     for (let i = 0; i < names.length; i++) {
-      const id = anyFight(names[i]);
-      if (id) { donor = id; break; }
+      const hit = anyFight(names[i]);
+      if (hit) { donor = hit; break; }
+    }
+    if (!donor) {
+      const stem = placeStem((pages[id] && pages[id].loc) || '');
+      donor = (stem && placeDonor.get(stem)) || '';
     }
     for (let i = 0; i < names.length; i++) {
-      const own = anyFight(names[i]);
-      if (own) continue;
-      if (donor && !mobFallback.has(names[i])) mobFallback.set(names[i], donor);
       const bare = names[i].replace(/^【|】$/g, '');
-      if (donor && bare !== names[i] && !mobFallback.has(bare)) mobFallback.set(bare, donor);
+      if (anyFight(names[i]) || anyFight(bare)) continue;
+      const use = looseFight(bare) || donor;
+      if (!use) continue;
+      if (!mobFallback.has(names[i])) mobFallback.set(names[i], use);
+      if (!mobFallback.has(bare)) mobFallback.set(bare, use);
     }
   }
 }
@@ -2714,6 +2749,7 @@ if (dumpFile) {
   const turns = {};
   const killRels = [];
   const fightRels = [];
+  const foeRels = [];
   const turnLabels = ['下.页', '上.页', '末页', '下页', '上页', '上一页', '首页'];
   for (const id of Object.keys(pages)) {
     const rel = (pages[id] && pages[id].rel) || '';
@@ -2732,6 +2768,11 @@ if (dumpFile) {
     let html = '';
     try { html = readPage(id); } catch (e) { html = ''; }
     if (html.indexOf('杀戮') >= 0 && html.indexOf('技能') >= 0) killRels.push(rel);
+    let named = false;
+    for (let i = 0; i < links.length; i++) {
+      if (links[i][1] === '普攻' || links[i][1] === '查看') named = true;
+    }
+    if (named && /(?:【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/.test(html) && rel) foeRels.push(rel);
   }
   const features = [];
   const who = [];
@@ -2755,6 +2796,7 @@ if (dumpFile) {
     turns: turns,
     killRels: killRels,
     fightRels: fightRels,
+    foeRels: foeRels,
   }));
   process.exit(0);
 }
