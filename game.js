@@ -2,6 +2,8 @@
 
 // Numbers below are copied from the recorded pages and QUESTS_AND_MAPS.md.
 
+const world = require('./world');
+
 const REF_SID = 'dnc6ok7eaf4k9x7e7ji05u';
 const ANCHOR = { y: 2026, m: 12, d: 13 };
 const LUNAR_MONTH_DAYS = 30;
@@ -109,8 +111,9 @@ function applyClock(html, date) {
   return out;
 }
 
-// Recorded life and attack sheets. A level with no page of its own keeps the last
-// recorded body. Experience to the next level is (level+1)^3*(level+3)+100.
+// Recorded life and attack sheets. A level with no page of its own is a linear
+// blend of the nearest recorded sheets. Experience to the next level is
+// (level+1)^3*(level+3)+100.
 // full:true means that sheet already includes the gear the reference had on.
 const LEVEL = {
   1: { hp: 92, mp: 24, atk: [1, 7], def: [1, 1], mag: [0, 1], cap: 132 },
@@ -146,13 +149,34 @@ function expText(n) {
 }
 
 function levelRow(level) {
-  let best = 1;
-  const keys = Object.keys(LEVEL);
+  const keys = Object.keys(LEVEL).map(Number).sort((a, b) => a - b);
+  if (LEVEL[level]) return LEVEL[level];
+  let lo = null;
+  let hi = null;
   for (let i = 0; i < keys.length; i++) {
-    const n = Number(keys[i]);
-    if (n <= level && n >= best) best = n;
+    if (keys[i] < level) lo = keys[i];
+    if (keys[i] > level) {
+      hi = keys[i];
+      break;
+    }
   }
-  return LEVEL[best];
+  if (lo == null) return LEVEL[keys[0]];
+  if (hi == null) return LEVEL[lo];
+  const t = (level - lo) / (hi - lo);
+  const A = LEVEL[lo];
+  const B = LEVEL[hi];
+  const mix = (a, b) => Math.round(a + (b - a) * t);
+  return {
+    hp: mix(A.hp, B.hp),
+    mp: mix(A.mp, B.mp),
+    atk: [mix(A.atk[0], B.atk[0]), mix(A.atk[1], B.atk[1])],
+    def: [mix(A.def[0], B.def[0]), mix(A.def[1], B.def[1])],
+    mag: [mix(A.mag[0], B.mag[0]), mix(A.mag[1], B.mag[1])],
+    full: true,
+    interpolated: true,
+    from: lo,
+    to: hi,
+  };
 }
 
 function sheet(player) {
@@ -253,14 +277,13 @@ function giveExp(player, n) {
 
 function countWin(player, name) {
   if (!player.tally) player.tally = {};
-  let goal = 0;
-  if (name === '螃蟹' && player.step === 'crab') goal = 4;
-  else if (name === '洞穴蟹' && player.step === 'cave') goal = 4;
-  else if ((name === '大螃蟹' || name === '【大螃蟹】') && player.step === 'boss') goal = 1;
-  if (!goal) return;
   const key = name === '【大螃蟹】' ? '大螃蟹' : name;
+  let cap = 0;
+  if (key === '螃蟹' && player.step === 'crab') cap = 4;
+  else if (key === '洞穴蟹' && player.step === 'cave') cap = 4;
+  else if (key === '大螃蟹' && player.step === 'boss') cap = 1;
   const cur = player.tally[key] || 0;
-  if (cur < goal) player.tally[key] = cur + 1;
+  if (!cap || cur < cap) player.tally[key] = cur + 1;
   if (key === '洞穴蟹') player.tally['洞潮蟹'] = player.tally[key];
   if (!player.kills) player.kills = {};
   player.kills[key] = player.tally[key];
@@ -273,6 +296,19 @@ function ensureQuest(player, name) {
 
 function dropQuest(player, part) {
   player.quests = (player.quests || []).filter((q) => q.indexOf(part) < 0);
+}
+
+function noteQuest(player, text) {
+  const scripted = {
+    worry: 1, crab: 1, fisher: 1, goFisher: 1, fisher2: 1,
+    caveAsk: 1, cave: 1, bossAsk: 1, boss: 1, leave: 1,
+  };
+  if (scripted[player.step]) return;
+  const red = text.match(/【([^】]{2,60})】/);
+  if (!red) return;
+  const title = red[1].replace(/\s+/g, '');
+  const sides = (player.quests || []).filter((q) => q.indexOf('支') >= 0 || q.indexOf('每日') >= 0 || q.indexOf('赏金') >= 0 || q.indexOf('副本') >= 0);
+  player.quests = [title.length > 22 ? title.slice(0, 22) : title].concat(sides);
 }
 
 function syncQuest(player, text) {
@@ -323,7 +359,9 @@ function syncQuest(player, text) {
     player.flags.boatAsk = 1;
   } else if (text.includes('开船咯')) {
     player.step = 'changan';
+    player.loc = '南城客栈';
   }
+  noteQuest(player, text);
 }
 
 function knownUse(name) {
@@ -505,6 +543,19 @@ function applyRewardText(player, text) {
   for (const g of gains) addItem(player, g[1].trim(), Number(g[2]));
   const lost = text.matchAll(/失去([^<]{1,40}?)x(\d+)/g);
   for (const g of lost) addItem(player, g[1].trim(), -Number(g[2]));
+  const bought = text.match(/你花了(\d+)两银两购买了([^<]{1,30}?)x(\d+)/);
+  if (bought) {
+    const cost = Number(bought[1]);
+    if ((player.silver || 0) >= cost) {
+      player.silver -= cost;
+      addItem(player, bought[2].trim(), Number(bought[3]));
+    }
+  }
+  const learned = text.matchAll(/学会了([\u4e00-\u9fff、]{1,24})/g);
+  for (const s of learned) {
+    const parts = s[1].split('、');
+    for (let i = 0; i < parts.length; i++) learnSkill(player, parts[i]);
+  }
   player.justGain = {
     exp: exp ? Number(exp[1]) : 0,
     silver: silver ? Number(silver[1]) : 0,
@@ -516,9 +567,15 @@ function absorbCombat(player, pageId, html) {
   if (!player) return;
   const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
   if (/请选择出口/.test(text)) return;
+  if (/你花了\d+两银两购买了/.test(text)) {
+    applyRewardText(player, text);
+    return;
+  }
   if (/你赢了/.test(text)) {
     if (!player.fighting) return;
-    const foe = text.match(/揍向了【?([\u4e00-\u9fff]{1,12})】?/);
+    const foe = text.match(/揍向了【?([\u4e00-\u9fff]{1,12})】?/)
+      || text.match(/对【?([\u4e00-\u9fff]{1,12})】?使出了/)
+      || text.match(/任务:【?([\u4e00-\u9fff]{1,12})】?\(/);
     player.fighting = '';
     applyRewardText(player, text);
     if (foe) countWin(player, foe[1]);
@@ -531,7 +588,7 @@ function absorbCombat(player, pageId, html) {
     || /银两\+\d+/.test(text) || /升级了，你目前为\d+级/.test(text) || /升到\d+级/.test(text);
   const story = /村长派人来找你好几次|我就教你一些基本功|你干得不错|到漁舍跟强壮的渔夫|到渔舍跟强壮的渔夫|除掉一些洞穴蟹精|做得好，这么快就回来了|希望你能除掉它|解决了螃蟹祸患|这是给你的船票|小海龟欢欢不知跑|你总算找到了小海龟欢欢|谢谢你，帮我找回了小海龟欢欢|弄几个来给我尝尝鲜|这么快就弄来了|有船票没|开船咯/;
   if (!combat && !reward) {
-    if (story.test(text)) {
+    if (story.test(text) || world.isTalk(pageId)) {
       player.seen[pageId] = 1;
       syncQuest(player, text);
     }
@@ -615,6 +672,7 @@ function overlayPlayer(html, player) {
     out = out.replace(/手持:[^<]*<br\s*\/?>/g, '');
   }
   out = out.replace(/银两:\d+两/g, '银两:' + player.silver + '两');
+  out = out.replace(/存款为：\d+两/g, '存款为：' + (player.bank || 0) + '两');
   out = out.replace(/负重:\d+\/\d+/g, '负重:' + player.carry + '/' + player.carryMax);
   out = out.replace(/仓库:\d+\/\d+/g, '仓库:' + (player.warehouse || 0) + '/' + (player.warehouseMax || 1075));
   if (/你身上有(物品|装备)/.test(out)) {
@@ -668,6 +726,7 @@ module.exports = {
   applyClock,
   expNeed,
   expText,
+  levelRow,
   sheet,
   newPlayer,
   giveExp,

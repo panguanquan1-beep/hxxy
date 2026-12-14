@@ -8,6 +8,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const game = require('./game');
+const world = require('./world');
 
 const APP = __dirname;
 const DATA = path.join(APP, 'data', 'pages.json');
@@ -128,6 +129,7 @@ const itemPage = new Map();
 const questPage = new Map();
 const attackPage = new Map();
 const winByMob = new Map();
+const mobPage = new Map();
 
 for (const id of Object.keys(pages)) {
   if (id.startsWith('qd-')) continue;
@@ -178,6 +180,17 @@ for (const id of Object.keys(pages)) {
       const key = '攻击' + mob[1];
       if (!attackPage.has(key)) attackPage.set(key, []);
       attackPage.get(key).push({ id, max, start });
+    }
+  }
+  if (!html.includes('请选择出口')) {
+    const cardLinks = page.links || [];
+    for (let i = 0; i < cardLinks.length; i++) {
+      const label = cardLinks[i][1] || '';
+      if (label.indexOf('攻击') !== 0 || label.length < 3) continue;
+      const raw = label.slice(2);
+      const bare = raw.replace(/^【|】$/g, '');
+      if (bare && !mobPage.has(bare)) mobPage.set(bare, id);
+      if (raw && raw !== bare && !mobPage.has(raw)) mobPage.set(raw, id);
     }
   }
   if (html.includes('你赢了') && html.includes('揍向了')) {
@@ -354,6 +367,16 @@ function routePlayer(session, hit) {
     player.skillFlash = '';
     return 'skills';
   }
+  if (text === '挥砍' && game.hasSkill(player, '挥砍')) {
+    const here = pages[hit.pageId];
+    const onFight = player.fighting || (here && (here.links || []).some((link) => link[1] === '普攻'));
+    if (onFight) {
+      if (!player.fighting) player.fighting = '战斗';
+      player.fightBack = hit.pageId || player.fightPage || '';
+      player.fightPage = player.fightBack;
+      return 'cast-slash';
+    }
+  }
   const skillLink = String(text).match(/^(?:\d+\.)?(挥砍|捕捉)(?:\(\d+\))?(?:\(默认\))?$/);
   if (skillLink && game.hasSkill(player, skillLink[1])) {
     player.skillView = skillLink[1];
@@ -384,8 +407,28 @@ function routePlayer(session, hit) {
     const detail = questDetailId(qname);
     if (detail) return detail;
   }
+  if (text === '未接') return 'board';
+  if (text === '支线' || text === '每日' || text === '赏金' || text === '副本' || text === '关键') return 'board-' + text;
+  if (text.indexOf('存钱罐') >= 0 && player.level < 60) return relPage('quest-pages/q018-村长家_村长的存钱罐.html');
+  const opened = world.openQuest(text);
+  if (opened && /支|每日|赏金|副本|转职/.test(text)) {
+    if (!player.quests) player.quests = [];
+    if (player.quests.indexOf(text) < 0) player.quests.push(text);
+    return opened;
+  }
   const npc = npcPage(player, text, hit);
   if (npc) return npc;
+  const via = world.actorVia(player.loc, text);
+  if (via && pages[via] && via !== hit.pageId) return via;
+  const hasEdge = hit.index >= 0 && !!edges[hit.pageId + ':' + hit.index];
+  if (!hasEdge) {
+    const bare = String(text).replace(/^【|】$/g, '');
+    const mobHit = mobPage.get(text) || mobPage.get(bare);
+    if (mobHit && pages[mobHit] && mobHit !== hit.pageId) return mobHit;
+  }
+  if ((text === '杂货拍卖行' || text === '拍卖市场' || text === '返回拍卖行') && world.shopId() && hit.index >= 0 && !edges[hit.pageId + ':' + hit.index]) {
+    return world.shopId();
+  }
   if (text === '继续' && player.step === 'worry') {
     player.step = 'crab';
     player.quests = ['螃蟹泛滥(新)'];
@@ -413,12 +456,26 @@ function routePlayer(session, hit) {
     }
     if (best) {
       player.fighting = text.replace(/^攻击/, '').replace(/^【|】$/g, '');
+      player.fightPage = best.id;
       return best.id;
     }
   }
   if (text === '返回游戏' || text === '逃跑') player.fighting = '';
-  if (text === '普攻' && hit.index >= 0) {
-    const edge = edges[hit.pageId + ':' + hit.index] || '';
+  let pokePage = hit.pageId;
+  let pokeIndex = hit.index;
+  if (text === '普攻' && hit.pageId === 'cast-slash' && player.fightBack && pages[player.fightBack]) {
+    const links = pages[player.fightBack].links || [];
+    for (let i = 0; i < links.length; i++) {
+      if (links[i][1] === '普攻') {
+        pokePage = player.fightBack;
+        pokeIndex = i;
+        player.fightBack = '';
+        break;
+      }
+    }
+  }
+  if (text === '普攻' && pokeIndex >= 0) {
+    const edge = edges[pokePage + ':' + pokeIndex] || '';
     const foe = winFoe(edge);
     if (foe) {
       const have = (player.tally && player.tally[foe]) || 0;
@@ -428,6 +485,24 @@ function routePlayer(session, hit) {
         if (row.n === next) return row.id;
       }
     }
+    if (pokePage !== hit.pageId && edge && pages[edge]) return edge;
+    if (!edge || !pages[edge]) {
+      let cur = '';
+      try { cur = readPage(pokePage || hit.pageId); } catch (e) { cur = ''; }
+      const named = cur.match(/揍向了【?([\u4e00-\u9fff]{1,12})】?/) || cur.match(/【([\u4e00-\u9fff]{1,12})】\[/);
+      if (named) {
+        const have = (player.tally && player.tally[named[1]]) || 0;
+        const options = (winByMob.get(named[1]) || []).slice().sort((a, b) => a.n - b.n);
+        for (let i = 0; i < options.length; i++) {
+          if (options[i].n === have + 1 || (options[i].n === 0 && have === 0)) return options[i].id;
+        }
+      }
+    }
+  }
+  if (hit.index >= 0) {
+    const edge = edges[hit.pageId + ':' + hit.index] || '';
+    const cost = world.costOf(edge);
+    if (cost && player.silver < cost) return hit.pageId;
   }
   return '';
 }
@@ -487,7 +562,13 @@ function npcPage(player, text, hit) {
     let cur = '';
     try { cur = readPage(hit.pageId); } catch (e) { cur = ''; }
     if (cur.includes('你是说这个吗')) return relPage('quest-pages/q078-船夫对话_继续.html');
+    const edge = hit.index >= 0 ? edges[hit.pageId + ':' + hit.index] : '';
+    if (edge && pages[edge]) return edge;
+    const follow = world.nextTalk(player, cur);
+    if (follow && follow !== hit.pageId) return follow;
   }
+  const later = world.nextTalk(player, text);
+  if (later) return later;
   return '';
 }
 
@@ -542,6 +623,13 @@ function readPage(id) {
   if (htmlExtra.has(id)) return htmlExtra.get(id);
   return fs.readFileSync(path.join(HTML_DIR, id + '.html'), 'utf8');
 }
+
+world.load(pages, edges, HTML_DIR);
+publishPage('board', wrapBody('当前的可接任务有：<br>\n<a href="gCmd.do?cmd=hold">支线</a>|<a href="gCmd.do?cmd=hold">关键</a>|<a href="gCmd.do?cmd=hold">副本</a>|<a href="gCmd.do?cmd=hold">每日</a>|<a href="gCmd.do?cmd=hold">赏金</a><br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+for (const groupName of ['支线', '每日', '赏金', '副本', '关键']) {
+  publishPage('board-' + groupName, wrapBody('当前的可接任务有：<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+}
+publishPage('cast-slash', wrapBody('你使用了挥砍<br>\n造成20~25点额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
 
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -691,7 +779,27 @@ function assignCmds(html, pageId, session) {
   return out;
 }
 
+function boardHtml(group) {
+  const groups = world.groups();
+  const lines = ['当前的可接任务有：<br>'];
+  if (!group) {
+    lines.push('<a href="gCmd.do?cmd=hold">支线</a>|<a href="gCmd.do?cmd=hold">关键</a>|<a href="gCmd.do?cmd=hold">副本</a>|<a href="gCmd.do?cmd=hold">每日</a>|<a href="gCmd.do?cmd=hold">赏金</a><br>');
+  } else {
+    const list = groups[group] || [];
+    const cap = Math.min(list.length, 40);
+    for (let i = 0; i < cap; i++) lines.push('<a href="gCmd.do?cmd=hold">' + game.esc(list[i]) + '</a><br>');
+    if (!cap) lines.push('当前没有可接的' + group + '<br>');
+  }
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
 function render(session, pageId, banner) {
+  if (pageId === 'board') publishPage('board', boardHtml(''));
+  if (pageId.indexOf('board-') === 0) publishPage(pageId, boardHtml(pageId.slice(6)));
+  if (pageId === 'cast-slash') {
+    publishPage('cast-slash', wrapBody('你使用了挥砍<br>\n造成20~25点额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
+  }
   if (pageId === 'skills') {
     publishPage('skills', skillHtml(session.player));
     if (session.player) session.player.skillFlash = '';
@@ -703,6 +811,19 @@ function render(session, pageId, banner) {
     publishPage('qd-book', questBlurbHtml('使用打猎心得', line));
   }
   let html = readPage(pageId);
+  if (session.player && session.player.loc && html.includes('请选择出口')) {
+    const names = world.actorNames(session.player.loc);
+    const extra = [];
+    for (let i = 0; i < names.length && extra.length < 36; i++) {
+      if (html.indexOf(names[i]) >= 0) continue;
+      extra.push('<a href="gCmd.do?cmd=hold">' + game.esc(names[i]) + '</a><br>');
+    }
+    if (extra.length) html = html.replace('请选择出口', extra.join('\n') + '\n请选择出口');
+  }
+  if (session.player && game.hasSkill(session.player, '挥砍') && /普攻<\/a>/.test(html) && !/挥砍<\/a>/.test(html)) {
+    html = html.replace(/(<a\b[^>]*>)普攻(<\/a>)/, '<a href="gCmd.do?cmd=hold">挥砍</a> | $1普攻$2');
+  }
+  if (session.player && /你赢了/.test(html) && !session.player.fighting) session.player.fighting = '战斗';
   if (session.player) game.absorbCombat(session.player, pageId, html);
   html = game.applyClock(html);
   html = game.overlayPlayer(html, session.player);
