@@ -158,6 +158,7 @@ let newsId = '';
 let talkHubId = '';
 let fastStartId = '';
 let vipNpcId = '';
+let chengId = '';
 const featureGoto = new Map();
 const mobFallback = new Map();
 
@@ -1055,6 +1056,7 @@ function routePlayer(session, hit) {
   if (text === '快速开始！' && fastStartId) return fastStartId;
   if (text === '成就' && achieveId) return achieveId;
   if (text === '如意特权大使' && vipNpcId) return vipNpcId;
+  if (text.indexOf('程咬金') >= 0 && chengId) return chengId;
   if (text === '【查看已接任务】' || text === '查看已接任务') return questId;
   if (featureGoto.has(text)) return featureGoto.get(text);
   if (text === '我的装备') return equipId;
@@ -1715,6 +1717,7 @@ function loadFeature() {
   }
   fastStartId = ensureCraft('quest-pages/q485-转职快速开始_快速开始_.html');
   vipNpcId = ensureCraft('quest-pages/q010-s02-如意特权大使.html');
+  chengId = ensureCraft('quest-pages/q132-_79转职_开国元勋程咬金_79转职_开国元勋程咬金.html');
   const cards = [
     'q1661-F_聊天_查看最近玩家_胜天半子__胜天半子_.html',
     'q1658-F_聊天_查看最近玩家_南禮士路__南禮士路_.html',
@@ -2741,6 +2744,7 @@ if (dumpFile) {
     talk: !!talkHubId,
     fast: !!fastStartId,
     vip: !!vipNpcId,
+    cheng: !!chengId,
     achieve: !!achieveId,
     features: features,
     who: who,
