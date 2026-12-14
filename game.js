@@ -109,7 +109,8 @@ function applyClock(html, date) {
   return out;
 }
 
-// Recorded status sheets. Levels with no page of their own use the last recorded one.
+// Recorded life and attack sheets. A level with no page of its own keeps the last
+// recorded body. Experience to the next level is (level+1)^3*(level+3)+100.
 // full:true means that sheet already includes the gear the reference had on.
 const LEVEL = {
   1: { hp: 92, mp: 24, atk: [1, 7], def: [1, 1], mag: [0, 1], cap: 132 },
@@ -132,6 +133,17 @@ const LEVEL = {
   53: { hp: 27987, mp: 6160, atk: [691, 3539], def: [841, 1128], mag: [757, 998], cap: 8818084, full: true },
   79: { hp: 1823952, mp: 13284, atk: [741, 219836], def: [885, 393178], mag: [900, 57157], cap: 41984100, full: true },
 };
+
+function expNeed(level) {
+  const n = (Number(level) || 1) + 1;
+  return n * n * n * (n + 2) + 100;
+}
+
+function expText(n) {
+  n = Math.floor(Number(n) || 0);
+  if (n < 10000) return String(n);
+  return Math.floor(n / 10000) + '万' + (n % 10000);
+}
 
 function levelRow(level) {
   let best = 1;
@@ -167,7 +179,7 @@ function sheet(player) {
       }
     }
   }
-  return { hp: row.hp, mp: row.mp, atk: atk, def: def, mag: mag, expCap: row.cap || LEVEL[1].cap };
+  return { hp: row.hp, mp: row.mp, atk: atk, def: def, mag: mag, expCap: expNeed(player.level) };
 }
 
 function newPlayer(name, sex) {
@@ -199,6 +211,11 @@ function newPlayer(name, sex) {
     step: 'worry',
     tally: {},
     fighting: '',
+    skills: [],
+    defaultSkill: '',
+    skillView: '',
+    skillFlash: '',
+    justUp: 0,
     flags: {},
     kills: {},
     seen: {},
@@ -223,26 +240,15 @@ function fillVitals(player) {
 }
 
 function giveExp(player, n) {
+  const start = player.level;
   player.exp += n;
   let guard = 0;
-  while (guard++ < 40) {
-    const row = LEVEL[player.level];
-    if (!row || !row.cap || player.exp < row.cap) break;
-    player.exp -= row.cap;
+  while (guard++ < 80 && player.exp >= expNeed(player.level)) {
+    player.exp -= expNeed(player.level);
     player.level += 1;
     fillVitals(player);
-    if (!LEVEL[player.level] || !LEVEL[player.level].cap) break;
   }
-}
-
-function statedLevel(player, n) {
-  if (n > player.level) player.level = n;
-  const row = LEVEL[player.level];
-  if (row && row.cap) {
-    let guard = 0;
-    while (player.exp >= row.cap && guard++ < 40) player.exp -= row.cap;
-  }
-  fillVitals(player);
+  player.justUp = player.level > start ? player.level : 0;
 }
 
 function countWin(player, name) {
@@ -273,15 +279,22 @@ function syncQuest(player, text) {
   if (!player.flags) player.flags = {};
   if (text.includes('你干得不错') && text.includes('破皮靴')) {
     player.step = 'fisher';
-    player.quests = ['走丢的小海龟(支)', '沙滩美味(支)'];
+    dropQuest(player, '螃蟹泛滥');
+    dropQuest(player, '村长的担心');
+    ensureQuest(player, '找强壮的渔夫');
   } else if (text.includes('到漁舍跟强壮的渔夫') || text.includes('到渔舍跟强壮的渔夫')) {
     player.step = 'goFisher';
+    ensureQuest(player, '找强壮的渔夫');
   } else if (text.includes('我就教你一些基本功')) {
     player.step = 'fisher2';
+    dropQuest(player, '找强壮的渔夫');
+    ensureQuest(player, '使用打猎心得');
   } else if (text.includes('村长派人来找你好几次')) {
     player.step = 'caveAsk';
+    ensureQuest(player, '使用打猎心得');
   } else if (text.includes('除掉一些洞穴蟹精')) {
     player.step = 'cave';
+    dropQuest(player, '使用打猎心得');
     ensureQuest(player, '调查洞穴(新)');
   } else if (text.includes('做得好，这么快就回来了')) {
     player.step = 'bossAsk';
@@ -315,9 +328,19 @@ function syncQuest(player, text) {
 
 function knownUse(name) {
   return name === '饭团' || name === '清酒' || name === '【小蟠桃】' || name === '回城卷'
+    || name === '打猎心得' || name === '宠物指南'
     || name === '新手礼包（1级）' || name === '新手礼包（10级）'
     || name === '新手礼包（20级）' || name === '新手礼包（30级）'
     || Object.prototype.hasOwnProperty.call(SLOTS, name);
+}
+
+function hasSkill(player, name) {
+  return !!(player && player.skills && player.skills.indexOf(name) >= 0);
+}
+
+function learnSkill(player, name) {
+  if (!player.skills) player.skills = [];
+  if (player.skills.indexOf(name) < 0) player.skills.push(name);
 }
 
 function applyUse(player, name) {
@@ -328,6 +351,18 @@ function applyUse(player, name) {
     if (player.level < 5) return ['回城卷', '需要等级5级'];
     addItem(player, name, -1);
     return ['失去回城卷x1', '@scene:渔村广场'];
+  }
+  if (name === '打猎心得') {
+    addItem(player, name, -1);
+    learnSkill(player, '挥砍');
+    if (!player.flags) player.flags = {};
+    player.flags.slash = 1;
+    return ['失去打猎心得x1', '学会了挥砍'];
+  }
+  if (name === '宠物指南') {
+    addItem(player, name, -1);
+    learnSkill(player, '捕捉');
+    return ['失去宠物指南x1', '学会了捕捉'];
   }
   if (name === '饭团') {
     addItem(player, name, -1);
@@ -462,17 +497,18 @@ function unequip(player, slot) {
 
 function applyRewardText(player, text) {
   const exp = text.match(/经验\+(\d+)/);
-  if (exp) giveExp(player, Number(exp[1]));
   const silver = text.match(/(?:^|\s)银两\+(\d+)/);
+  if (exp) giveExp(player, Number(exp[1]));
+  else player.justUp = 0;
   if (silver) player.silver += Number(silver[1]);
   const gains = text.matchAll(/得到([^<]{1,40}?)x(\d+)/g);
   for (const g of gains) addItem(player, g[1].trim(), Number(g[2]));
   const lost = text.matchAll(/失去([^<]{1,40}?)x(\d+)/g);
   for (const g of lost) addItem(player, g[1].trim(), -Number(g[2]));
-  const up = text.match(/升级了，你目前为(\d+)级/);
-  if (up) statedLevel(player, Number(up[1]));
-  const upTo = text.match(/升到(\d+)级/);
-  if (upTo) statedLevel(player, Number(upTo[1]));
+  player.justGain = {
+    exp: exp ? Number(exp[1]) : 0,
+    silver: silver ? Number(silver[1]) : 0,
+  };
   syncQuest(player, text);
 }
 
@@ -493,7 +529,14 @@ function absorbCombat(player, pageId, html) {
   const combat = /一拳揍向/.test(head) || /^\s*生命-\d+/.test(text.trim());
   const reward = /得到[^。]{0,30}x\d+/.test(text) || /经验\+\d+/.test(text)
     || /银两\+\d+/.test(text) || /升级了，你目前为\d+级/.test(text) || /升到\d+级/.test(text);
-  if (!combat && !reward) return;
+  const story = /村长派人来找你好几次|我就教你一些基本功|你干得不错|到漁舍跟强壮的渔夫|到渔舍跟强壮的渔夫|除掉一些洞穴蟹精|做得好，这么快就回来了|希望你能除掉它|解决了螃蟹祸患|这是给你的船票|小海龟欢欢不知跑|你总算找到了小海龟欢欢|谢谢你，帮我找回了小海龟欢欢|弄几个来给我尝尝鲜|这么快就弄来了|有船票没|开船咯/;
+  if (!combat && !reward) {
+    if (story.test(text)) {
+      player.seen[pageId] = 1;
+      syncQuest(player, text);
+    }
+    return;
+  }
   player.seen[pageId] = 1;
   let loss = 0;
   const top = text.match(/生命-(\d+)/);
@@ -541,14 +584,25 @@ function overlayPlayer(html, player) {
   });
   out = out.replace(/昵称:[^<(]{0,24}\([^)]*\)/g, '昵称:' + esc(player.name) + '(' + player.sex + ')');
   if (player.id) out = out.replace(/ID:\d+/g, 'ID:' + player.id);
-  out = out.replace(/等级:\d+/g, '等级:' + player.level);
+  out = out.replace(/(^|[^能])等级:\d+/g, (full, lead) => lead + '等级:' + player.level);
   out = out.replace(/HP:\d+\/\d+/g, 'HP:' + player.hp + '/' + view.hp);
   out = out.replace(/MP:\d+\/\d+/g, 'MP:' + player.mp + '/' + view.mp);
   out = out.replace(/攻击:\d+-\d+\(\+0\)/g, '攻击:' + view.atk[0] + '-' + view.atk[1] + '(+0)');
   out = out.replace(/防御:\d+-\d+\(\+0\)/g, '防御:' + view.def[0] + '-' + view.def[1] + '(+0)');
   out = out.replace(/魔攻:\d+-\d+\(\+0\)/g, '魔攻:' + view.mag[0] + '-' + view.mag[1] + '(+0)');
-  out = out.replace(/EXP:\d+/g, 'EXP:' + player.exp);
-  out = out.replace(/(#0000FF">)[^<]*点/g, '$1' + view.expCap + '点');
+  out = out.replace(/EXP:[^<]*/g, 'EXP:' + expText(player.exp));
+  out = out.replace(/(#0000FF">)[^<]*点/g, '$1' + expText(view.expCap) + '点');
+  if (player.justGain) {
+    const gain = player.justGain;
+    player.justGain = null;
+    if (gain.exp) out = out.replace(/经验\+\d+/, '经验+' + gain.exp);
+    if (gain.silver) out = out.replace(/银两\+\d+/, '银两+' + gain.silver);
+  }
+  if (player.justUp) {
+    const lv = player.justUp;
+    player.justUp = 0;
+    out = out.replace(/升级了，你目前为\d+级/g, '升级了，你目前为' + lv + '级');
+  }
   out = out.replace(/生命\(\d+\/\d+\)/g, '生命(' + player.hp + '/' + view.hp + ')');
   out = out.replace(/内力\(\d+\/\d+\)/g, '内力(' + player.mp + '/' + view.mp + ')');
   out = out.replace(/收集灵魂:\d+/g, '收集灵魂:' + (player.souls || 0));
@@ -612,8 +666,12 @@ module.exports = {
   REF_SID,
   clockNow,
   applyClock,
+  expNeed,
+  expText,
   sheet,
   newPlayer,
+  giveExp,
+  hasSkill,
   knownUse,
   applyUse,
   unequip,

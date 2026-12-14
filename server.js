@@ -216,9 +216,112 @@ htmlExtra.set(WORRY_ID, [
 const crabDetail = findRel('quest-pages/q003-s01-1_螃蟹泛滥_新_.html');
 if (crabDetail) questPage.set('螃蟹泛滥(新)', crabDetail);
 
+function wrapBody(inner) {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!DOCTYPE html PUBLIC "-//WAPFORUM//DTD XHTML Mobile 1.0//EN" "http://www.wapforum.org/DTD/xhtml-mobile10.dtd">',
+    '<html xmlns="http://www.w3.org/1999/xhtml">',
+    '<head><title>西游情人谷(18~20区)</title>',
+    '<link href="game.css" type="text/css" rel="stylesheet"/>',
+    '</head><body><p>',
+    inner,
+    '</p></body></html>',
+  ].join('\n');
+}
+
+function publishPage(id, html) {
+  pages[id] = { rel: 'generated/' + id, loc: '', links: parseAnchors(html) };
+  htmlExtra.set(id, html);
+  return id;
+}
+
+function itemDetailHtml(name, extra) {
+  const lines = [
+    '[我的物品]<br>',
+    game.esc(name) + '<br>',
+    '<a href="gCmd.do?cmd=hold">使用</a><br>',
+  ];
+  if (extra) lines.push(game.esc(extra) + '<br>');
+  lines.push('<a href="gCmd.do?cmd=hold">返回列表</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
+function hintHtml(line) {
+  return wrapBody(
+    '<font color="red">【' + game.esc(line) + '】</font><br>\n'
+    + '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'
+  );
+}
+
+function questBlurbHtml(title, line) {
+  return wrapBody([
+    '[我的任务]<br>',
+    game.esc(title) + '<br>',
+    '<font color="red">【' + game.esc(line) + '】</font><br>',
+    '<a href="gCmd.do?cmd=hold">返回任务列表</a><br>',
+    '----------<br>',
+    '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>',
+  ].join('\n'));
+}
+
+const SKILL_INFO = {
+  '捕捉': { coef: 1, blurb: '', extra: '' },
+  '挥砍': { coef: 2, blurb: '东海渔村强壮的渔夫多年的打猎心得', extra: '造成20~25点额外伤害' },
+};
+
+function skillHtml(player) {
+  const learned = (player && player.skills) || [];
+  const order = ['捕捉', '挥砍'].filter((name) => learned.indexOf(name) >= 0);
+  let view = player && player.skillView;
+  if (order.indexOf(view) < 0) view = order[0] || '';
+  const lines = ['[我的技能]<br>'];
+  if (player && player.skillFlash) lines.push(game.esc(player.skillFlash) + '<br>');
+  if (!view) {
+    lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+    return wrapBody(lines.join('\n'));
+  }
+  const info = SKILL_INFO[view];
+  const isDefault = player.defaultSkill === view;
+  lines.push(game.esc(view) + (isDefault ? '(默认)' : '') + '<br>');
+  if (info.blurb) lines.push(game.esc(info.blurb) + '<br>');
+  if (info.extra) lines.push(game.esc(info.extra) + '<br>');
+  lines.push('技能等级:1<br>');
+  lines.push('伤害系数:' + info.coef + '<br>');
+  lines.push('兵器类型:任意<br>');
+  lines.push('技能熟练度:0<br>');
+  lines.push('<a href="gCmd.do?cmd=hold">查看被动心法</a><br>');
+  lines.push('=====================<br>');
+  lines.push('<a href="gCmd.do?cmd=hold">' + (isDefault ? '撤消默认' : '设为默认') + '</a> <a href="gCmd.do?cmd=hold">废除</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold">自创新技能</a><br>');
+  lines.push('----------<br>');
+  for (let i = 0; i < order.length; i++) {
+    const name = order[i];
+    const mark = (i + 1) + '.' + name + '(1)' + (player.defaultSkill === name ? '(默认)' : '');
+    if (name === view) lines.push(game.esc(mark) + '<br>');
+    else lines.push('<a href="gCmd.do?cmd=hold">' + game.esc(mark) + '</a><br>');
+  }
+  lines.push('----------<br>');
+  lines.push('<a href="gCmd.do?cmd=hold">我的状态</a><br>');
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
+publishPage('item-book', itemDetailHtml('打猎心得', '东海渔村强壮的渔夫多年的打猎心得'));
+publishPage('item-pet', itemDetailHtml('宠物指南', ''));
+publishPage('qd-fisher', questBlurbHtml('找强壮的渔夫', '到漁舍跟强壮的渔夫说话'));
+publishPage('qd-book', questBlurbHtml('使用打猎心得', '使用打猎心得，跟强壮的渔夫说话'));
+publishPage('qd-use-fisher', hintHtml('使用打猎心得，跟强壮的渔夫说话'));
+publishPage('qd-use-chief', hintHtml('使用打猎心得，到村长家跟村长说话'));
+publishPage('skills', skillHtml(null));
+itemPage.set('打猎心得', 'item-book');
+itemPage.set('宠物指南', 'item-pet');
+
 function questDetailId(name) {
-  if (questPage.has(name)) return questPage.get(name);
   if (name === '村长的担心(新)') return WORRY_ID;
+  if (name === '找强壮的渔夫') return 'qd-fisher';
+  if (name === '使用打猎心得') return 'qd-book';
+  if (questPage.has(name)) return questPage.get(name);
   return '';
 }
 
@@ -243,6 +346,26 @@ function routePlayer(session, hit) {
   if (text === '物品' || text === '我的物品' || text === '返回列表') return bagId;
   if (text === '任务' || text === '返回任务列表') return questId;
   if (text === '我的装备') return equipId;
+  if (text === '技能') {
+    const learned = player.skills || [];
+    player.skillView = player.defaultSkill && learned.indexOf(player.defaultSkill) >= 0
+      ? player.defaultSkill
+      : (learned[0] || '');
+    player.skillFlash = '';
+    return 'skills';
+  }
+  const skillLink = String(text).match(/^(?:\d+\.)?(挥砍|捕捉)(?:\(\d+\))?(?:\(默认\))?$/);
+  if (skillLink && game.hasSkill(player, skillLink[1])) {
+    player.skillView = skillLink[1];
+    player.skillFlash = '';
+    return 'skills';
+  }
+  if (text === '设为默认' && player.skillView === '挥砍' && game.hasSkill(player, '挥砍')) {
+    player.defaultSkill = '挥砍';
+    player.skillView = '挥砍';
+    player.skillFlash = '你设置挥砍为默认技能';
+    return 'skills';
+  }
   if (text === '刷新' || text === '返回游戏') {
     if (text === '返回游戏') player.fighting = '';
     return sceneFor(player);
@@ -331,7 +454,9 @@ function npcPage(player, text, hit) {
     if (step === 'worry') return relPage('pages/w038-cunzhang.html');
     if (step === 'crab' && (tally['螃蟹'] || 0) < 4) return relPage('quest-pages/q003-s01-1_螃蟹泛滥_新_.html');
     if (step === 'crab') return relPage('quest-pages/q027-s02-村长_万能仙果_兑换_.html');
-    if (step === 'fisher') return relPage('quest-pages/q020-村长家_村长_万能仙果_兑换_.html');
+    if (step === 'fisher' || step === 'goFisher') return relPage('quest-pages/q020-村长家_村长_万能仙果_兑换_.html');
+    if (step === 'fisher2') return 'qd-use-fisher';
+    if (step === 'caveAsk' && !game.hasSkill(player, '挥砍')) return 'qd-use-chief';
     if (step === 'caveAsk' || (step === 'cave' && (tally['洞穴蟹'] || 0) < 4)) return relPage('quest-pages/q038-村长3_村长_万能仙果_兑换_.html');
     if (step === 'cave') return relPage('quest-pages/q048-村长交洞穴_村长_万能仙果_兑换_.html');
     if (step === 'bossAsk' || (step === 'boss' && (tally['大螃蟹'] || 0) < 1)) return relPage('quest-pages/q050-村长4_村长_万能仙果_兑换_.html');
@@ -340,7 +465,8 @@ function npcPage(player, text, hit) {
   }
   if (text.indexOf('强壮的渔夫') >= 0) {
     if (step === 'goFisher') return relPage('quest-pages/q024-渔夫_强壮的渔夫.html');
-    if (step === 'fisher2') return relPage('quest-pages/q032-渔夫2_强壮的渔夫.html');
+    if (step === 'fisher2' && !game.hasSkill(player, '挥砍')) return 'qd-use-fisher';
+    if (step === 'fisher2' || step === 'caveAsk') return relPage('quest-pages/q032-渔夫2_强壮的渔夫.html');
   }
   if (text === '小兰' || text.indexOf('返回小兰') >= 0) {
     if (flags.turtleFound && !flags.turtleDone) return relPage('quest-pages/q011-交海龟_小兰.html');
@@ -566,6 +692,16 @@ function assignCmds(html, pageId, session) {
 }
 
 function render(session, pageId, banner) {
+  if (pageId === 'skills') {
+    publishPage('skills', skillHtml(session.player));
+    if (session.player) session.player.skillFlash = '';
+  }
+  if (pageId === 'qd-book' && session.player) {
+    const line = session.player.step === 'caveAsk'
+      ? '使用打猎心得，到村长家跟村长说话'
+      : '使用打猎心得，跟强壮的渔夫说话';
+    publishPage('qd-book', questBlurbHtml('使用打猎心得', line));
+  }
   let html = readPage(pageId);
   if (session.player) game.absorbCombat(session.player, pageId, html);
   html = game.applyClock(html);
