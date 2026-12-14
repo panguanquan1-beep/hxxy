@@ -151,6 +151,15 @@ const shopPages = new Set();
 const groundPages = new Set();
 const buyPage = new Map();
 const articleOf = new Map();
+const sceneMob = new Map();
+const playerSeen = new Set();
+let achieveId = '';
+let newsId = '';
+let talkHubId = '';
+let fastStartId = '';
+let vipNpcId = '';
+const featureGoto = new Map();
+const mobFallback = new Map();
 
 for (const id of Object.keys(pages)) {
   if (id.startsWith('qd-')) continue;
@@ -214,13 +223,40 @@ for (const id of Object.keys(pages)) {
       if (bare && !viewPage.has(bare)) viewPage.set(bare, id);
     }
   }
-  if (!/请选择出口/.test(head) && /自己:/.test(head) && /普攻/.test(head)) {
-    const mob = head.match(/(【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/);
-    const vit = head.match(/生命\((\d+)\/(\d+)\)/);
-    if (mob && vit) {
-      const cur = Number(vit[1]);
-      const max = Number(vit[2]);
-      const start = cur === max && !/一拳|你赢了|经验\+/.test(head);
+  if (html.includes('[成就中心]') && !achieveId) achieveId = id;
+  if (html.includes('请选择出口')) {
+    const cut = html.split('请选择出口')[0];
+    const mobNames = [];
+    const mobRe = /<a\b[^>]*>([\s\S]*?)<\/a>/gi;
+    let mobMatch;
+    while ((mobMatch = mobRe.exec(cut))) {
+      const mobText = linkText(mobMatch[1]);
+      const mobBare = mobText.replace(/^【|】$/g, '');
+      if (/(精|怪|俑|狼|兔|贼|龟|龙|鲨|鳌|蟹|妖)$/.test(mobBare)) mobNames.push(mobText);
+    }
+    if (mobNames.length) sceneMob.set(id, mobNames);
+    const seenPart = html.split('你看到')[1];
+    if (seenPart) {
+      const chunk = seenPart.split('请选择出口')[0];
+      const seenRe = /<a\b[^>]*>([\s\S]*?)<\/a>/gi;
+      let seenMatch;
+      while ((seenMatch = seenRe.exec(chunk))) {
+        const seenText = linkText(seenMatch[1]);
+        const seenBare = seenText.replace(/^【|】$/g, '');
+        if (!seenText || seenText.length > 16) continue;
+        if (/(精|怪|俑|狼|兔|贼|龟|龙|鲨|鳌|蟹|妖)$/.test(seenBare)) continue;
+        if (/^(上|下|左|右)/.test(seenText)) continue;
+        playerSeen.add(seenText);
+      }
+    }
+  }
+  if (!/请选择出口/.test(html) && /自己:/.test(html) && /普攻/.test(html)) {
+    const mob = html.match(/(【[\u4e00-\u9fff]{1,12}】|[\u4e00-\u9fff]{1,12})\[/);
+    const vit = html.match(/生命\((\d+)\/(\d+)\)/);
+    if (mob) {
+      const cur = vit ? Number(vit[1]) : 0;
+      const max = vit ? Number(vit[2]) : 0;
+      const start = !!vit && cur === max && !/一拳|你赢了|经验\+/.test(html.slice(0, 400));
       const bare = mob[1].replace(/^【|】$/g, '');
       const keys = ['攻击' + mob[1], '攻击' + bare];
       for (let k = 0; k < keys.length; k++) {
@@ -405,19 +441,51 @@ function bestAttack(player, label) {
   add('攻击【' + bare + '】');
   const want = game.sheet(player).hp;
   let best = null;
+  let backup = null;
   for (let i = 0; i < keys.length; i++) {
     const rows = attackPage.get(keys[i]);
     if (!rows) continue;
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r];
-      if (!row.start) continue;
-      const gap = Math.abs(row.max - want);
+      const gap = Math.abs((row.max || 0) - want);
+      if (!row.start) {
+        if (!backup || gap < backup.gap || (gap === backup.gap && row.id < backup.id)) {
+          backup = { gap, id: row.id, name: bare };
+        }
+        continue;
+      }
       if (!best || gap < best.gap || (gap === best.gap && row.id < best.id)) {
         best = { gap, id: row.id, name: bare };
       }
     }
   }
-  return best;
+  return best || backup;
+}
+
+function anyFight(label) {
+  const raw = String(label || '');
+  const bare = raw.replace(/^【|】$/g, '');
+  const rows = attackPage.get('攻击' + raw) || attackPage.get('攻击' + bare) || attackPage.get('攻击【' + bare + '】');
+  if (!rows || !rows.length) return '';
+  for (let i = 0; i < rows.length; i++) if (rows[i].start) return rows[i].id;
+  return rows[0].id;
+}
+
+function buildMobFallback() {
+  for (const names of sceneMob.values()) {
+    let donor = '';
+    for (let i = 0; i < names.length; i++) {
+      const id = anyFight(names[i]);
+      if (id) { donor = id; break; }
+    }
+    for (let i = 0; i < names.length; i++) {
+      const own = anyFight(names[i]);
+      if (own) continue;
+      if (donor && !mobFallback.has(names[i])) mobFallback.set(names[i], donor);
+      const bare = names[i].replace(/^【|】$/g, '');
+      if (donor && bare !== names[i] && !mobFallback.has(bare)) mobFallback.set(bare, donor);
+    }
+  }
 }
 
 function fightFoe(pageId) {
@@ -888,6 +956,64 @@ function hideDeadDirections(html, pageId) {
   });
 }
 
+function playerCardId(name) {
+  const recorded = featureGoto.get('who:' + name);
+  if (recorded && pages[recorded]) return recorded;
+  const id = 'who-' + crypto.createHash('md5').update(String(name)).digest('hex').slice(0, 10);
+  if (!pages[id]) {
+    publishPage(id, wrapBody(
+      '昵称:' + game.esc(name) + '<br>\n等级:<br>\n门派:<br>\n' +
+      '<a href="gCmd.do?cmd=hold">返回</a><br>\n' +
+      '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'
+    ));
+  }
+  return id;
+}
+
+function monsterViewId(name) {
+  const bare = String(name || '').replace(/^【|】$/g, '');
+  if (viewPage.has(name)) return viewPage.get(name);
+  if (viewPage.has(bare)) return viewPage.get(bare);
+  const id = 'mv-' + crypto.createHash('md5').update(bare).digest('hex').slice(0, 10);
+  if (!pages[id]) {
+    const fight = anyFight(bare);
+    let hp = '';
+    if (fight) {
+      let html = '';
+      try { html = readPage(fight); } catch (e) { html = ''; }
+      const row = html.match(/HP:([^<\n]{1,40})/);
+      const vit = html.match(/生命\(\d+\/(\d+)\)/);
+      if (row) hp = row[1].split(',')[0].split('-')[0].replace(/&nbsp;/g, '').trim();
+      else if (vit) hp = vit[1];
+    }
+    const lines = [game.esc(bare) + '<br>'];
+    if (hp) lines.push('体力:' + game.esc(hp) + '/' + game.esc(hp) + '<br>');
+    lines.push('<a href="gCmd.do?cmd=hold">返回战斗</a><br>');
+    lines.push('<a href="gCmd.do?cmd=hold">我的状态</a><br>');
+    publishPage(id, wrapBody(lines.join('\n')));
+  }
+  viewPage.set(bare, id);
+  return id;
+}
+
+function applyHud(html, player) {
+  if (!player) return html;
+  if (html.indexOf('杀戮') >= 0) {
+    if (player.pk) html = html.replace(/杀戮:\s*关\s*\/\s*(<a\b[^>]*>)\s*开/g, '杀戮:开/$1关');
+  }
+  if (html.indexOf('基础操作') < 0) return html;
+  if (!player.hudOff) return html.replace(/基础操作显示/g, '基础操作屏蔽');
+  html = html.replace(/基础操作屏蔽/g, '基础操作显示');
+  const mark = html.indexOf('基础操作显示');
+  if (mark < 0) return html;
+  const lineBreak = html.lastIndexOf('<br', mark);
+  const lineStart = lineBreak < 0 ? mark : html.indexOf('>', lineBreak) + 1;
+  const tail = html.slice(mark);
+  const endRel = tail.search(/游戏首页|小Q报时|-{5,}/);
+  const end = endRel < 0 ? html.length : mark + endRel;
+  return html.slice(0, lineStart) + '<a href="gCmd.do?cmd=hold">基础操作显示</a><br>\n' + html.slice(end);
+}
+
 function routePlayer(session, hit) {
   const player = session.player;
   if (!player || !player.entered) return '';
@@ -924,7 +1050,19 @@ function routePlayer(session, hit) {
     }
   }
   if (text === '商城' && mallId) return mallId;
+  if (text === '最新活动' && newsId) return newsId;
+  if (text === '玩法交流中心' && talkHubId) return talkHubId;
+  if (text === '快速开始！' && fastStartId) return fastStartId;
+  if (text === '成就' && achieveId) return achieveId;
+  if (text === '如意特权大使' && vipNpcId) return vipNpcId;
+  if (text === '【查看已接任务】' || text === '查看已接任务') return questId;
+  if (featureGoto.has(text)) return featureGoto.get(text);
   if (text === '我的装备') return equipId;
+  if (text === '装备') {
+    let statusHtml = '';
+    try { statusHtml = readPage(hit.pageId); } catch (e) { statusHtml = ''; }
+    if (statusHtml.indexOf('杀戮') >= 0 && statusHtml.indexOf('技能') >= 0) return equipId;
+  }
   if (text === '技能') {
     const learned = player.skills || [];
     player.skillView = player.defaultSkill && learned.indexOf(player.defaultSkill) >= 0
@@ -1110,8 +1248,16 @@ function routePlayer(session, hit) {
         player.fightPage = namedAtk.id;
         return namedAtk.id;
       }
+      const bareName = text.replace(/^【|】$/g, '');
+      const fallback = mobFallback.get(text) || mobFallback.get(bareName);
+      if (fallback && pages[fallback]) {
+        player.fighting = bareName;
+        player.fightPage = fallback;
+        return fallback;
+      }
     }
   }
+  if (playerSeen.has(text)) return playerCardId(text);
   const npc = npcPage(player, text, hit);
   if (npc) return npc;
   const via = world.actorVia(player.loc, text);
@@ -1148,11 +1294,26 @@ function routePlayer(session, hit) {
       if (dest) return dest.id;
     }
     if (text === '查看') {
-      const foe = player.fighting && player.fighting !== '战斗' ? player.fighting : fightFoe(hit.pageId);
-      const view = foe && (viewPage.get(foe) || viewPage.get('【' + foe + '】'));
-      if (view) {
+      const pageLinks = (pages[hit.pageId] && pages[hit.pageId].links) || [];
+      const prev = hit.index > 0 ? (pageLinks[hit.index - 1][1] || '') : '';
+      const prevBare = prev.replace(/^【|】$/g, '').replace(/^\d+\./, '');
+      const mobish = prev && (anyFight(prev) || anyFight(prevBare) || viewPage.has(prev) || viewPage.has(prevBare) || mobFallback.has(prev) || mobFallback.has(prevBare) || /(精|怪|俑|狼|兔|贼|龟|龙|鲨|鳌|蟹|妖)$/.test(prevBare));
+      if (mobish) {
         if (!player.fightPage) player.fightPage = hit.pageId;
-        return view;
+        return monsterViewId(prevBare || prev);
+      }
+      if (prev && (itemPage.has(prev) || itemPage.has(prevBare))) return itemPage.get(prev) || itemPage.get(prevBare);
+      const counted = String(prev).match(/^(?:\d+\.)?(.+?)x\d+$/);
+      if (counted) {
+        const name = counted[1];
+        if (itemPage.has(name)) return itemPage.get(name);
+        return detailId(name);
+      }
+      if (prev && playerSeen.has(prev)) return playerCardId(prev);
+      const foe = player.fighting && player.fighting !== '战斗' ? player.fighting : fightFoe(hit.pageId);
+      if (foe) {
+        if (!player.fightPage) player.fightPage = hit.pageId;
+        return monsterViewId(foe);
       }
     }
     if (text === '返回战斗') {
@@ -1486,6 +1647,92 @@ for (const tabName of ['all', 'equip', 'gem', 'heal', 'book', 'quest', 'other', 
 }
 publishPage('shop-find', wrapBody('<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 
+function squashName(s) {
+  return String(s || '').replace(/&nbsp;|&#160;/g, '').replace(/\s+/g, '').replace(/[【】〖〗]/g, '');
+}
+
+function ensureCraft(rel) {
+  const found = findRel(rel);
+  if (found) return found;
+  const file = path.join('/workspace/wap-replica/craft', rel);
+  if (!fs.existsSync(file)) return '';
+  return publishPage('fc-' + path.basename(rel, '.html'), fs.readFileSync(file, 'utf8'));
+}
+
+function loadFeature() {
+  const dir = '/workspace/wap-replica/craft/quest-pages';
+  if (!fs.existsSync(dir)) return;
+  const names = fs.readdirSync(dir).filter((name) => /F_最新活动|F_玩法交流/.test(name) && name.endsWith('.html'));
+  const published = [];
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
+    const html = fs.readFileSync(path.join(dir, name), 'utf8');
+    const id = publishPage('fc-' + name.replace(/\.html$/, ''), html);
+    published.push({ name, id });
+  }
+  const hub = published.find((row) => row.name.indexOf('q1173-') === 0);
+  if (hub) newsId = hub.id;
+  const talk = published.find((row) => row.name.indexOf('q1171-') === 0);
+  if (talk) talkHubId = talk.id;
+  const contents = published.filter((row) => !/_最新活动\.html$/.test(row.name));
+  const skip = new Set([
+    '返回游戏', '返回场景', '返回', '返回列表', '返回上一级', '返回上级', '领取', '【领取】', '【兑换】', '【使用】',
+    '批量兑换', '批量使用', '兑换', '继续', '关闭', '游戏首页', '小Q报时', '最新活动', '玩法交流中心', '快速开始！',
+    '状态', '物品', '未接', '畅玩', '商城', '队伍', '国家', '聊天', '宠物', '排行', '攻城', '住宅', '好友', '功能',
+    '修炼', '腾云', '福利', '娱乐', '攻略', '宝宝', '天赋', '拍卖市场', '任务', '刷新', '装备', '技能', '成就',
+    '查看', '开', '关', '修改', '使用', '普攻', '攻击', '创建国家',
+  ]);
+  const want = new Set();
+  for (let i = 0; i < published.length; i++) {
+    const links = (pages[published[i].id] && pages[published[i].id].links) || [];
+    for (let k = 0; k < links.length; k++) {
+      const text = links[k][1] || '';
+      if (!text || skip.has(text) || text.indexOf('快速传送') === 0) continue;
+      if (squashName(text).length < 4) continue;
+      want.add(text);
+    }
+  }
+  for (const text of want) {
+    const key = squashName(text);
+    let best = null;
+    for (let i = 0; i < contents.length; i++) {
+      const row = contents[i];
+      const body = row.name.replace(/\.html$/, '').replace(/^q\d+-F_最新活动_/, '').replace(/^q\d+-F_玩法交流中心_/, '');
+      const parts = body.split('_').filter(Boolean);
+      let matched = '';
+      for (let n = 1; n <= parts.length; n++) {
+        const tail = squashName(parts.slice(parts.length - n).join(''));
+        if (tail.length < 4) continue;
+        if (key === tail || (key.indexOf(tail) >= 0 && tail.length >= key.length * 0.6)) {
+          if (tail.length > matched.length) matched = tail;
+        }
+      }
+      if (!matched) continue;
+      const score = (matched === key ? 300 : 100) + matched.length - parts.length * 3;
+      if (!best || score > best.score) best = { id: row.id, score };
+    }
+    if (best) featureGoto.set(text, best.id);
+  }
+  fastStartId = ensureCraft('quest-pages/q485-转职快速开始_快速开始_.html');
+  vipNpcId = ensureCraft('quest-pages/q010-s02-如意特权大使.html');
+  const cards = [
+    'q1661-F_聊天_查看最近玩家_胜天半子__胜天半子_.html',
+    'q1658-F_聊天_查看最近玩家_南禮士路__南禮士路_.html',
+    'q1666-F_聊天_查看最近系统_三国32_三国32.html',
+  ];
+  for (let i = 0; i < cards.length; i++) {
+    const file = path.join(dir, cards[i]);
+    if (!fs.existsSync(file)) continue;
+    const html = fs.readFileSync(file, 'utf8');
+    const id = publishPage('fc-' + cards[i].replace(/\.html$/, ''), html);
+    const nick = html.match(/昵称:([^<(]{1,16})/);
+    if (nick) featureGoto.set('who:' + nick[1].trim(), id);
+  }
+}
+
+buildMobFallback();
+loadFeature();
+
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
   let sid = game.REF_SID;
@@ -1806,6 +2053,7 @@ function render(session, pageId, banner) {
   if (session.player) game.absorbCombat(session.player, pageId, html);
   html = game.applyClock(html);
   html = game.overlayPlayer(html, session.player);
+  html = applyHud(html, session.player);
   if (session.player && session.player.returnFlash) {
     const line = session.player.returnFlash;
     session.player.returnFlash = '';
@@ -2368,6 +2616,26 @@ function handle(req, res, raw) {
       else send(res, 200, 'text/html; charset=UTF-8', closedHtml(hit.text || ''), session);
       return;
     }
+    if (session.player && (hit.text === '基础操作屏蔽' || hit.text === '基础操作显示')) {
+      session.player.hudOff = hit.text === '基础操作屏蔽';
+      const stay = (hit.hit && hit.hit.pageId) || session.page;
+      send(res, 200, 'text/html; charset=UTF-8', show(session, stay), session);
+      return;
+    }
+    if (session.player && (hit.text === '返回上一级' || hit.text === '返回上级')) {
+      const back = session.stack.pop() || sceneFor(session.player);
+      send(res, 200, 'text/html; charset=UTF-8', show(session, back), session);
+      return;
+    }
+    if (session.player && (hit.text === '开' || hit.text === '关') && hit.hit && hit.hit.pageId) {
+      let here = '';
+      try { here = readPage(hit.hit.pageId); } catch (e) { here = ''; }
+      if (here.indexOf('杀戮') >= 0) {
+        session.player.pk = hit.text === '开';
+        send(res, 200, 'text/html; charset=UTF-8', show(session, hit.hit.pageId), session);
+        return;
+      }
+    }
     const linkEdged = hit.hit && hit.hit.index >= 0 && !!edges[hit.hit.pageId + ':' + hit.hit.index];
     if (!linkEdged && session.player && hit.text === '卸下' && hit.hit && hit.hit.slot && session.player.equip[hit.hit.slot]) {
       const name = session.player.equip[hit.hit.slot];
@@ -2422,6 +2690,69 @@ function argValue(flag) {
   const i = process.argv.indexOf(flag);
   if (i < 0) return '';
   return process.argv[i + 1] || '';
+}
+
+const dumpFile = argValue('--dump-routes');
+if (dumpFile) {
+  const mobs = [];
+  const seenMob = new Set();
+  function addMob(name) {
+    if (!name || seenMob.has(name)) return;
+    seenMob.add(name);
+    mobs.push(name);
+  }
+  for (const key of attackPage.keys()) {
+    const bare = String(key).replace(/^攻击/, '').replace(/^【|】$/g, '');
+    if (!anyFight(bare) && !anyFight(key)) continue;
+    addMob(bare);
+    addMob(String(key).replace(/^攻击/, ''));
+  }
+  for (const key of mobFallback.keys()) addMob(key);
+  const turns = {};
+  const killRels = [];
+  const fightRels = [];
+  const turnLabels = ['下.页', '上.页', '末页', '下页', '上页', '上一页', '首页'];
+  for (const id of Object.keys(pages)) {
+    const rel = (pages[id] && pages[id].rel) || '';
+    const links = (pages[id] && pages[id].links) || [];
+    const got = [];
+    let fight = false;
+    for (let i = 0; i < links.length; i++) {
+      const text = links[i][1] || '';
+      if (text === '普攻') fight = true;
+      if (turnLabels.indexOf(text) < 0 || edges[id + ':' + i]) continue;
+      if (turnPage(id, text)) got.push(text);
+    }
+    if (got.length && rel) turns[rel] = got;
+    if (fight && rel) fightRels.push(rel);
+    if (!rel) continue;
+    let html = '';
+    try { html = readPage(id); } catch (e) { html = ''; }
+    if (html.indexOf('杀戮') >= 0 && html.indexOf('技能') >= 0) killRels.push(rel);
+  }
+  const features = [];
+  const who = [];
+  for (const key of featureGoto.keys()) {
+    if (String(key).indexOf('who:') === 0) who.push(String(key).slice(4));
+    else features.push(key);
+  }
+  fs.writeFileSync(path.resolve(dumpFile), JSON.stringify({
+    news: !!newsId,
+    talk: !!talkHubId,
+    fast: !!fastStartId,
+    vip: !!vipNpcId,
+    achieve: !!achieveId,
+    features: features,
+    who: who,
+    mobs: mobs,
+    players: [...playerSeen],
+    items: [...itemPage.keys()],
+    views: [...viewPage.keys()],
+    turns: turns,
+    killRels: killRels,
+    fightRels: fightRels,
+  }));
+  process.exit(0);
 }
 
 const shot = argValue('--screenshot');

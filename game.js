@@ -246,6 +246,8 @@ function newPlayer(name, sex) {
     peachDay: '',
     peachUsed: 0,
     entered: false,
+    hudOff: false,
+    pk: false,
     where: '',
     dead: false,
   };
