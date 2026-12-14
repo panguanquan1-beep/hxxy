@@ -166,8 +166,10 @@ let qinId = '';
 let qinJobId = '';
 let chengJobId = '';
 let chengLaterId = '';
+let chengCrystalId = '';
 const westJobIds = [];
 let westAppleAt = -1;
+let westCrystalAt = -1;
 const featureGoto = new Map();
 const mobFallback = new Map();
 const listSpanBy = new Map();
@@ -1308,6 +1310,16 @@ function routePlayer(session, hit) {
     const flags = player.flags || (player.flags = {});
     const step = flags.westStep || 0;
     const idx = Math.min(step, westJobIds.length - 1);
+    if (idx === westCrystalAt) {
+      const items = player.items || (player.items = {});
+      const have = items['【冰晶】'] || 0;
+      if (have < 2) return westJobIds[idx - 1] || hit.pageId;
+      if (!flags.westCrystal) {
+        flags.westCrystal = true;
+        items['【冰晶】'] = have - 2;
+        if (items['【冰晶】'] <= 0) delete items['【冰晶】'];
+      }
+    }
     if (idx === westAppleAt && !flags.westApple) {
       flags.westApple = true;
       const items = player.items || (player.items = {});
@@ -1323,8 +1335,26 @@ function routePlayer(session, hit) {
       flags.metCheng = true;
       return chengId;
     }
+    if (!flags.metChengLater && chengLaterId) {
+      flags.metChengLater = true;
+      return chengLaterId;
+    }
+    if (chengCrystalId) return chengCrystalId;
     if (chengLaterId) return chengLaterId;
     if (chengId) return chengId;
+  }
+  if (text === '桂树') {
+    const here = pages[hit.pageId] || {};
+    const hereRel = here.rel || '';
+    const hereLoc = here.loc || '';
+    if (hereLoc.indexOf('桂花林') >= 0 || hereRel.indexOf('桂花林') >= 0) return hit.pageId;
+    const grove = canonical.get('桂花林');
+    if (grove) {
+      player.fighting = '';
+      player.loc = '桂花林';
+      return grove.id;
+    }
+    return hit.pageId;
   }
   if (text === '【查看已接任务】' || text === '查看已接任务') return questId;
   if (featureGoto.has(text)) return featureGoto.get(text);
@@ -2212,6 +2242,7 @@ function loadFeature() {
     'quest-pages/q1715-程咬金转职继续页_转职_一路向西_.html',
     'quest-pages/q1718-程咬金转职继续页_转职_一路向西_.html',
     'quest-pages/q1720-程咬金转职继续页_转职_一路向西_.html',
+    'quest-pages/q1729-程咬金转职交冰晶_转职_一路向西_.html',
   ];
   for (let w = 0; w < westRels.length; w++) {
     const wid = ensureCraft(westRels[w]);
@@ -2219,6 +2250,9 @@ function loadFeature() {
   }
   const appleId = ensureCraft('quest-pages/q1718-程咬金转职继续页_转职_一路向西_.html');
   westAppleAt = appleId ? westJobIds.indexOf(appleId) : -1;
+  const crystalId = ensureCraft('quest-pages/q1729-程咬金转职交冰晶_转职_一路向西_.html');
+  westCrystalAt = crystalId ? westJobIds.indexOf(crystalId) : -1;
+  chengCrystalId = ensureCraft('quest-pages/q1728-程咬金交冰晶_程咬金.html') || chengLaterId;
   buildTalkIndex();
   buildCharIndex();
   const cards = [
