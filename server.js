@@ -104,6 +104,16 @@ const bagId = findRel('pages/w011-wupin.html');
 const auctionId = findRel('pages/w033-zahuo.html');
 const marketId = findRel('pages/w034-zonghe.html');
 const auctionMineId = findRel('pages/w036-shop-我拍卖的物品.html');
+const sleepPoorId = findRel('quest-pages/q213-睡觉_10万银两_睡觉_10万银两_.html');
+const sellPrice = new Map();
+for (const id of Object.keys(pages)) {
+  const links = (pages[id] && pages[id].links) || [];
+  for (let i = 0; i < links.length; i++) {
+    const m = String(links[i][1] || '').match(/^(?:\d+\.)(.+)\((\d+)两x\d+\)$/);
+    if (!m || sellPrice.has(m[1])) continue;
+    sellPrice.set(m[1], Number(m[2]));
+  }
+}
 const equipId = findRel('pages/w010-zhuangbei.html');
 const statusId = findRel('status.html');
 const questId = findRel('pages/w030-q-【查看已接任务】.html');
@@ -435,6 +445,30 @@ function routePlayer(session, hit) {
     }
     return hit.pageId;
   }
+  if (text === '卖东西' || text === '返回列表') return 'sell';
+  if (text === '睡觉（10万银两）') {
+    if ((player.silver || 0) < 100000 && sleepPoorId) return sleepPoorId;
+    return '';
+  }
+  const sold = String(text).match(/^(?:\d+\.)(.+)\((\d+)两x\d+\)$/);
+  if (sold && sellPrice.has(sold[1])) {
+    const name = sold[1];
+    const unit = sellPrice.get(name);
+    const n = (player.items && player.items[name]) || 0;
+    if (n > 0 && unit > 0) {
+      const gross = unit * n;
+      const pay = Math.floor(gross / 10);
+      delete player.items[name];
+      const slots = player.equip || {};
+      for (const slot of Object.keys(slots)) {
+        if (slots[slot] === name) delete slots[slot];
+      }
+      player.silver = (player.silver || 0) + pay;
+      player.sellNote = '你卖掉了' + name + 'x' + n + '，物品原价值' + gross + '两银两，折价后获得了' + pay + '两银两';
+      return 'sell-done';
+    }
+    return 'sell';
+  }
   const npc = npcPage(player, text, hit);
   if (npc) return npc;
   const via = world.actorVia(player.loc, text);
@@ -604,6 +638,12 @@ function npcPage(player, text, hit) {
     if (cur.includes('你是说这个吗')) return relPage('quest-pages/q078-船夫对话_继续.html');
     const edge = hit.index >= 0 ? edges[hit.pageId + ':' + hit.index] : '';
     if (edge && pages[edge]) return edge;
+    const where = cur.match(/所在地点：([^\s<]{2,24})/);
+    if (where) {
+      const named = where[1].replace(/^长安城/, '');
+      const dest = canonical.get(normLoc(named)) || canonical.get(normLoc(where[1]));
+      if (dest) return dest.id;
+    }
     const follow = world.continueFrom(player, hit.pageId, cur);
     if (follow && follow !== hit.pageId) return follow;
   }
@@ -673,6 +713,8 @@ publishPage('cast-slash', wrapBody('你使用了挥砍<br>\n造成20~25点额外
 publishPage('cast-snake', wrapBody('你使用了灵蛇<br>\n攻击一个敌人，基础伤害300点，附加造成自身物理攻击上限0.35倍的额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
 publishPage('cast-grass', wrapBody('你使用了拔草<br>\n攻击多个目标，基础伤害200点，附加造成自身物理攻击上限0.2倍的额外伤害<br>\n<a href="gCmd.do?cmd=hold">普攻</a><br>\n<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'));
 publishPage('pet-forge', wrapBody('这里可以对宠物装备部位进行强化！<br>\n<a href="gCmd.do?cmd=hold">【宠物武器强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物衣服强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物头盔强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物鞋子强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物佩戴强化】</a><br>\n<a href="gCmd.do?cmd=hold">【宠物首饰强化】</a><br>\n============<br>\n务必将宠物放出后再强化！<br>\n否则可能会只扣材料，不加属性！<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>\n<a href="gCmd.do?cmd=hold">返回场景</a><br>'));
+publishPage('sell', wrapBody('请选择你要卖掉的物品：<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
+publishPage('sell-done', wrapBody('返回列表<br>\n<a href="gCmd.do?cmd=hold">返回游戏</a><br>'));
 
 function newSid() {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -837,9 +879,37 @@ function boardHtml(group) {
   return wrapBody(lines.join('\n'));
 }
 
+function sellListHtml(player) {
+  const lines = [
+    '此处所有物品回收折扣率为10.0%<br>',
+    '你身上有银两:' + (player.silver || 0) + '两<br>',
+    '负重:' + (player.carry || 0) + '/' + (player.carryMax || 21000) + '<br>',
+    '请选择你要卖掉的物品：<br>',
+  ];
+  const names = Object.keys(player.items || {}).filter((name) => sellPrice.has(name) && player.items[name] > 0);
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
+    lines.push('<a href="gCmd.do?cmd=hold">' + (i + 1) + '.' + game.esc(name) + '(' + sellPrice.get(name) + '两x' + player.items[name] + ')</a><br>');
+  }
+  lines.push('<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>');
+  return wrapBody(lines.join('\n'));
+}
+
+function sellDoneHtml(player) {
+  return wrapBody(
+    game.esc(player.sellNote || '') + '<br>\n' +
+    '你身上有银两:' + (player.silver || 0) + '两<br>\n' +
+    '负重:' + (player.carry || 0) + '/' + (player.carryMax || 21000) + '<br>\n' +
+    '<a href="gCmd.do?cmd=hold">返回列表</a><br>\n' +
+    '<a href="gCmd.do?cmd=hold" accesskey="0">返回游戏</a><br>'
+  );
+}
+
 function render(session, pageId, banner) {
   if (pageId === 'board') publishPage('board', boardHtml(''));
   if (pageId.indexOf('board-') === 0) publishPage(pageId, boardHtml(pageId.slice(6)));
+  if (pageId === 'sell' && session.player) publishPage('sell', sellListHtml(session.player));
+  if (pageId === 'sell-done' && session.player) publishPage('sell-done', sellDoneHtml(session.player));
   if (CAST_PAGE[pageId] || pageId === 'cast-slash' || pageId === 'cast-snake' || pageId === 'cast-grass') {
     const castName = pageId === 'cast-snake' ? '灵蛇' : (pageId === 'cast-grass' ? '拔草' : '挥砍');
     const info = SKILL_INFO[castName];

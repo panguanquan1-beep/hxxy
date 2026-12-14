@@ -270,6 +270,7 @@ function continueFrom(player, pageId, text) {
 
 function nextTalk(player, text) {
   if (/^(?:上|下|左|右):/.test(String(text || ''))) return '';
+  if (/^(?:去|进入)/.test(String(text || ''))) return '';
   const name = matchName(text);
   if (!name) return '';
   const mains = rowsNamed(talks, name);
